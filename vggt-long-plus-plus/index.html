@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>VGGT-Long++: Optimize Scale, Align Geometry, and Adapt Online for Globally Consistent Long-Sequence 3D Reconstruction</title>
+  <meta name="description" content="VGGT-Long++ reconstructs long sequences of uncalibrated monocular images. Explore complete maps, estimated camera trajectories, and dense reconstructions.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VGGT-Long++ · Globally Consistent Long-Sequence 3D Reconstruction">
+  <meta property="og:description" content="Optimize scale, align geometry, and adapt online.">
+  <meta property="og:url" content="https://ruixu15.github.io/vggt-long-plus-plus/">
+  <meta property="og:image" content="https://ruixu15.github.io/vggt-long-plus-plus/assets/social.jpg">
+  <meta property="og:image:alt" content="VGGT-Long++ and its reconstruction of the full KITTI 02 sequence.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.png?v=6b50d161c2">
+  <link rel="preload" as="font" href="assets/fonts/inter-semibold.woff" type="font/woff" crossorigin>
+  <link rel="preload" as="image" href="assets/teaser/film-poster.webp?v=22ec4fd312">
+  <script>
+    if ("IntersectionObserver" in window) {
+      document.documentElement.classList.add("defer-previews");
+      document.addEventListener("DOMContentLoaded", () => {
+        const observer = new IntersectionObserver(entries => {
+          for (const { target, isIntersecting } of entries) {
+            if (!isIntersecting) continue;
+            target.removeAttribute("data-preview-group");
+            observer.unobserve(target);
+          }
+        }, { rootMargin: "600px 0px" });
+        document.querySelectorAll("[data-preview-group]").forEach(group => observer.observe(group));
+      });
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=9adb0d5d91">
+  <script type="module" src="js/site.js?v=cc4a4dd9ac"></script>
+  <noscript>
+    <style>
+      .segments,
+      .method-tabs,
+      .map-reset,
+      .map-retry,
+      .dense-retry {
+        display: none !important
+      }
+
+      .result-panel[hidden],
+      .dense-panel[hidden],
+      .wild-panel[hidden],
+      .wild-print-name {
+        display: block !important
+      }
+
+      .wild-panel+.wild-panel {
+        margin-top: 16px
+      }
+
+    </style>
+  </noscript>
+</head>
+
+<body id="top">
+  <a class="skip" href="#overview">Skip to the paper</a>
+  <header class="masthead">
+    <div class="container nav-inner">
+      <a class="wordmark" href="#top" aria-label="VGGT-Long++ home"><span>VGGT-Long<span class="brand-plus">++</span></span></a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="site-nav" aria-expanded="false" hidden>Sections <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg></button>
+      <nav id="site-nav" aria-label="Page sections">
+        <a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#reconstructions">Trajectories</a><a href="#geometry">Dense reconstruction</a><a href="#in-the-wild">In the wild</a><a href="#citation">Citation</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="overview" aria-labelledby="paper-title">
+      <div class="container">
+        <header class="paper-heading">
+          <h1 id="paper-title">
+            <span class="title-line"><span class="title-phrase"><span class="paper-name">VGGT-Long++:</span> Optimize Scale,</span> <span class="title-phrase">Align Geometry, and Adapt Online</span></span>
+            <span class="title-line"><span class="title-phrase">for Globally Consistent</span> <span class="title-phrase">Long-Sequence 3D Reconstruction</span></span>
+          </h1>
+          <div class="paper-details">
+            <div class="credits">
+              <ul class="authors" role="list" aria-label="Authors">
+                <li><a href="mailto:rui.xu@smail.nju.edu.cn">Rui Xu</a></li>
+                <li>Kai Deng</li>
+                <li>Siyuan Gao</li>
+                <li>Yigong Zhang</li>
+                <li><a href="mailto:csjxie@nju.edu.cn">Jin Xie</a></li>
+              </ul>
+              <p class="affiliation">School of Intelligence Science and Technology, <span class="institution">Nanjing University</span></p>
+            </div>
+            <div class="paper-actions">
+              <a id="paper-link" class="action primary" href="https://arxiv.org/abs/2611.41137" aria-label="Paper on arXiv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 3.5h8l4 4v13H6z" />
+                  <path d="M14 3.5v4.8h4M9.5 12h5m-5 3.5h5" />
+                </svg>Paper</a>
+              <a id="code-link" class="action secondary" href="https://github.com/ruixu15/vggt-long-plus-plus" aria-label="Code on GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18" />
+                </svg>Code</a>
+            </div>
+          </div>
+        </header>
+        <figure class="film" id="teaser" aria-label="Project teaser">
+          <video id="teaser-video" src="assets/teaser/VGGT-Long++-teaser.mp4?v=7e0accd74a" poster="assets/teaser/film-poster.webp?v=22ec4fd312" preload="none" controls playsinline width="1600" height="900" aria-label="VGGT-Long++ project teaser" tabindex="0">
+            <a href="assets/teaser/VGGT-Long++-teaser.mp4?v=7e0accd74a">Open the project teaser</a>
+          </video>
+          <a id="teaser-play" class="film-cover" href="assets/teaser/VGGT-Long++-teaser.mp4?v=7e0accd74a" aria-label="Play project teaser, 2 minutes 59 seconds" aria-controls="teaser-video" hidden>
+            <span class="film-action"><svg width="11" height="13" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true">
+                <path d="M2 1.5c0-.6.6-.9 1.1-.6l9.6 6.5c.4.3.4.9 0 1.2l-9.6 6.5c-.5.3-1.1 0-1.1-.6z" />
+              </svg><span>Play teaser</span><span class="film-duration">2:59</span></span>
+          </a>
+        </figure>
+      </div>
+    </section>
+    <section class="abstract section" id="abstract" aria-labelledby="abstract-title">
+      <div class="container">
+        <h2 id="abstract-title">Abstract</h2>
+        <p class="abstract-text">
+          Extending feed-forward foundation models to long-sequence 3D
+          reconstruction typically relies on registering adjacent overlapping
+          chunks reconstructed independently. However, the same images may yield
+          inconsistent geometric predictions across chunks, causing drift and
+          degrading global reconstruction quality during sequential
+          registration. VGGT-Long mitigates this issue through loop constraints
+          and global Sim(3) optimization. Yet adjacent registration constraints
+          still rely on local overlaps, while joint Sim(3) optimization may
+          allow scale and pose errors to compensate for one another. A single
+          similarity transformation also cannot fully resolve geometric
+          discrepancies between chunks. Motivated by these observations, we
+          propose <strong>VGGT-Long++</strong>, which extends this framework
+          toward globally consistent long-sequence 3D reconstruction.
+          Specifically, scale-wise graph optimization exploits long-range scale
+          constraints from jointly reconstructed keyframe chunks to refine the
+          registration chain of local chunks. Depth and affine alignment
+          corrects residual geometric discrepancies across registered chunks
+          through layer-wise depth adjustments and chunk-wise affine
+          transformations. Camera-guided online adaptation further combines
+          consistency and epipolar supervision to progressively improve the
+          accuracy and cross-chunk consistency of subsequent predictions.
+          Without additional offline training, VGGT-Long++ achieves
+          state-of-the-art trajectory accuracy using uncalibrated monocular RGB,
+          with average ATE RMSEs of 10.55, 1.41, and 3.59 m on KITTI,
+          Oxford Spires, and VBR, respectively. Further evaluations demonstrate
+          improved dense reconstruction quality and efficient streaming
+          execution.
+        </p>
+      </div>
+    </section>
+    <section class="method section" id="method" aria-labelledby="method-title">
+      <div class="container">
+        <h2 id="method-title">Method</h2>
+        <figure class="pipeline-figure">
+          <a class="zoom-button" data-expand="pipeline" href="assets/figures/pipeline.webp" aria-label="Enlarge the method pipeline">
+            <img alt="Local chunks undergo registration and global alignment. Keyframe chunks constrain scale, loop chunks connect revisited views, and camera-guided online adaptation updates the foundation model." height="945" id="pipeline" loading="lazy" src="assets/figures/pipeline.webp" width="2568" />
+            <span class="zoom-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8.5 4H4v4.5M15.5 20H20v-4.5M4.5 4.5l5 5m10 10-5-5" />
+              </svg></span>
+          </a>
+          <figcaption class="method-overview">VGGT-Long++ follows a streaming pipeline that reconstructs local
+            chunks as images arrive, with alignment proceeding asynchronously.</figcaption>
+        </figure>
+        <div class="method-modules">
+          <div aria-label="Method components" aria-orientation="horizontal" class="method-tabs" hidden role="tablist">
+            <button aria-controls="scale-wise-graph-optimization" aria-selected="true" id="method-tab-scale" role="tab" tabindex="0" type="button">Scale-wise graph optimization</button>
+            <button aria-controls="depth-and-affine-alignment" aria-selected="false" id="method-tab-alignment" role="tab" tabindex="-1" type="button">Depth and affine alignment</button>
+            <button aria-controls="camera-guided-online-adaptation" aria-selected="false" id="method-tab-adaptation" role="tab" tabindex="-1" type="button">Camera-guided online adaptation</button>
+          </div>
+
+          <div class="method-panels" data-preview-group>
+            <section aria-labelledby="method-scale-heading" class="method-module" id="scale-wise-graph-optimization">
+              <h3 class="method-panel-title" id="method-scale-heading">Scale-wise graph optimization</h3>
+              <div class="method-visual">
+                <picture class="method-art scale-diagram">
+                  <source height="991" media="(max-width: 480px)" srcset="assets/method/scale-graph-stacked.webp?v=e96e0e5e77" width="840" />
+                  <img alt="The scale graph connects local chunks through keyframe chunks. Its optimized scales update adjacent registrations." height="600" loading="lazy" src="assets/method/scale-graph.webp?v=87d1a802ff" width="1700" />
+                </picture>
+              </div>
+              <p class="method-copy">
+                Jointly reconstructed keyframe chunks provide shared scale references for local chunks.
+                <span class="model-name">VGGT-Long++</span> builds a scale graph from depth predictions for overlapping images,
+                then refines adjacent registrations by updating relative scales and recomputing translations.
+              </p>
+            </section>
+
+            <section aria-labelledby="method-alignment-heading" class="method-module" id="depth-and-affine-alignment">
+              <h3 class="method-panel-title" id="method-alignment-heading">Depth and affine alignment</h3>
+              <div class="method-visual">
+                <div aria-label="Roofline detail from Figure 7, KITTI 00" class="method-art method-pair" role="group">
+                  <figure>
+                    <img alt="Several displaced roof edges appear above the same windows." decoding="async" height="560" loading="lazy" src="assets/method/roof-without-alignment.webp?v=42703cdb2d" width="1040" />
+                    <figcaption><img loading="lazy" alt="w/o Depth &amp; Affine" height="15" src="assets/method/labels/without-alignment.svg?v=605d4de0c4" width="114" /></figcaption>
+                  </figure>
+                  <figure>
+                    <img alt="The roof edges align above the windows in the same view." decoding="async" height="560" loading="lazy" src="assets/method/roof-full.webp?v=893a73ee70" width="1040" />
+                    <figcaption><img loading="lazy" alt="VGGT-Long++" height="15" src="assets/method/labels/full.svg?v=8c43ed457d" width="78" /></figcaption>
+                  </figure>
+                </div>
+              </div>
+              <p class="method-copy">
+                Depth determines point positions along camera rays, while camera intrinsics define ray directions.
+                <span class="model-name">VGGT-Long++</span> therefore combines layer-wise depth adjustments with chunk-wise affine transformations,
+                both constrained by overlapping images across local, keyframe, and loop chunks.
+              </p>
+            </section>
+
+            <section aria-labelledby="method-adaptation-heading" class="method-module" id="camera-guided-online-adaptation">
+              <h3 class="method-panel-title" id="method-adaptation-heading">Camera-guided online adaptation</h3>
+              <div class="method-visual">
+                <div aria-label="Oxford trajectory and KITTI street detail from Figures 6 and 7" class="method-art adaptation-evidence" role="group">
+                  <figure aria-label="Oxford Keble-05 trajectory accuracy, Figure 6(e)">
+                    <img alt="Oxford Keble-05 trajectories. The black dashed line is ground truth. ATE RMSE is 2.63 m without adaptation (blue dash-dot) and 1.88 m for VGGT-Long++ (purple solid)." decoding="async" height="320" loading="lazy" src="assets/method/oxford-keble-05.svg?v=c11a854f57" width="388" />
+                    <figcaption><img loading="lazy" alt="ATE 2.63 / 1.88 m" height="15" src="assets/method/labels/trajectory-ate.svg?v=f7414851d5" title="Absolute trajectory error (RMSE)" width="96" /></figcaption>
+                  </figure>
+                  <figure>
+                    <img alt="Two displaced outlines are visible at the rear of the nearest parked car." decoding="async" height="320" loading="lazy" src="assets/method/cars-without-adaptation.webp?v=f081ebbcad" width="388" />
+                    <figcaption><img loading="lazy" alt="w/o Adapt." height="15" src="assets/method/labels/without-adaptation.svg?v=8ed0bcb45e" width="63" /></figcaption>
+                  </figure>
+                  <figure>
+                    <img alt="The rear bumper and lights of the nearest car align more closely in the same view." decoding="async" height="320" loading="lazy" src="assets/method/cars-full.webp?v=9ea4b76b11" width="388" />
+                    <figcaption><img loading="lazy" alt="VGGT-Long++" height="15" src="assets/method/labels/full.svg?v=8c43ed457d" width="78" /></figcaption>
+                  </figure>
+                </div>
+              </div>
+              <p class="method-copy">
+                Adjacent local chunks yield predictions of relative camera motion and intrinsics for their overlapping images.
+                <span class="model-name">VGGT-Long++</span> reuses these predictions to adapt the foundation model online, combining cross-chunk consistency
+                with epipolar supervision from image corre&shy;spon&shy;dences.
+              </p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reconstructions" class="maps section" data-preview-group aria-labelledby="cloud-heading">
+      <div class="container" id="trajectories">
+        <header class="section-heading">
+          <h2 id="cloud-heading">Long-sequence reconstructions</h2>
+          <div class="dataset-tabs segments" role="tablist" aria-label="Long-sequence reconstruction dataset"><button type="button" role="tab" id="tab-kitti" aria-controls="results-kitti" aria-selected="true" tabindex="0">KITTI</button>
+            <button type="button" role="tab" id="tab-oxford" aria-controls="results-oxford" aria-selected="false" tabindex="-1">Oxford Spires</button>
+            <button type="button" role="tab" id="tab-vbr" aria-controls="results-vbr" aria-selected="false" tabindex="-1">VBR</button>
+          </div>
+        </header>
+        <svg aria-hidden="true" class="icon-definitions" height="0" width="0">
+          <defs>
+            <path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" id="map-icon-download"></path>
+            <path d="M4 10a8 8 0 1 1 1.1 7M4 4v6h6" id="map-icon-reset"></path>
+          </defs>
+        </svg>
+        <p class="sr-only" id="map-controls">
+          Drag to orbit and Shift-drag to pan. Pinch, or scroll inside the
+          focused view, to zoom. Use the arrow keys to orbit, plus and minus
+          to zoom, and Home to reset.
+        </p>
+        <div aria-labelledby="tab-kitti" class="result-panel" id="results-kitti" role="tabpanel" tabindex="0">
+          <div aria-label="KITTI point clouds and corresponding camera trajectories" class="sequence-grid" role="group">
+            <article aria-labelledby="scene-kitti-02" class="sequence-column" data-cloud="assets/clouds/kitti-02.points.gz?v=83b9833bdb">
+              <header class="sequence-head">
+                <h3 id="scene-kitti-02">KITTI 02</h3>
+                <p>
+                  <span class="frame-count">4,661 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>5,067 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of KITTI 02." class="map-poster" height="480" loading="lazy" src="assets/clouds/kitti-02.webp?v=5496575521" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the KITTI 02 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the KITTI 02 point cloud" class="map-download" download href="assets/clouds/kitti-02.ply.gz?v=dbdeabfa17" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the KITTI 02 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="KITTI 02 camera trajectories. ATE RMSE in metres. VGGT-Long++ 20.04, VGGT-Long (π³) 82.96, CLoSeR 28.38, ABot-Recon + LC 39.65." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/kitti-02.svg?v=8e4c791ea2" width="400" />
+            </article>
+            <article aria-labelledby="scene-kitti-00" class="sequence-column" data-cloud="assets/clouds/kitti-00.points.gz?v=e72adf8395">
+              <header class="sequence-head">
+                <h3 id="scene-kitti-00">KITTI 00</h3>
+                <p>
+                  <span class="frame-count">4,541 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>3,724 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of KITTI 00." class="map-poster" height="480" loading="lazy" src="assets/clouds/kitti-00.webp?v=46adbac526" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the KITTI 00 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the KITTI 00 point cloud" class="map-download" download href="assets/clouds/kitti-00.ply.gz?v=50c80a80ad" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the KITTI 00 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="KITTI 00 camera trajectories. ATE RMSE in metres. VGGT-Long++ 4.50, VGGT-Long (π³) 12.95, CLoSeR 6.56, ABot-Recon + LC 11.67." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/kitti-00.svg?v=bac71163db" width="400" />
+            </article>
+            <article aria-labelledby="scene-kitti-05" class="sequence-column" data-cloud="assets/clouds/kitti-05.points.gz?v=80d58b8a69">
+              <header class="sequence-head">
+                <h3 id="scene-kitti-05">KITTI 05</h3>
+                <p>
+                  <span class="frame-count">2,761 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>2,206 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of KITTI 05." class="map-poster" height="480" loading="lazy" src="assets/clouds/kitti-05.webp?v=aebca5c23b" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the KITTI 05 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the KITTI 05 point cloud" class="map-download" download href="assets/clouds/kitti-05.ply.gz?v=57d9e50ed7" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the KITTI 05 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="KITTI 05 camera trajectories. ATE RMSE in metres. VGGT-Long++ 3.09, VGGT-Long (π³) 9.16, CLoSeR 6.60, ABot-Recon + LC 5.89." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/kitti-05.svg?v=cff76d1a1b" width="400" />
+            </article>
+
+          </div>
+          <div class="trajectory-legend"><span class="legend-title" title="Each baseline trajectory is from the authors’ reproduction.">Camera trajectories</span>
+            <ul aria-label="Camera trajectory legend" class="trajectory-key" role="list">
+              <li>
+                <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
+                  <path d="M1 4h24" fill="none" stroke="#29282c" stroke-dasharray="4.5 3.8" stroke-linecap="round" stroke-width="1.2"></path>
+                </svg><span>Ground truth</span>
+              </li>
+              <li class="key-full">
+                <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
+                  <path d="M1 4h24" fill="none" stroke="#772f48" stroke-linecap="round" stroke-width="2.7"></path>
+                </svg><span>VGGT-Long++</span>
+              </li>
+              <li>
+                <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
+                  <path d="M1 4h24" fill="none" stroke="#688e7f" stroke-linecap="round" stroke-width="1.32"></path>
+                </svg><span>VGGT-Long (π³)</span>
+              </li>
+              <li>
+                <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
+                  <path d="M1 4h24" fill="none" stroke="#65879f" stroke-linecap="round" stroke-width="1.36"></path>
+                </svg><span>CLoSeR</span>
+              </li>
+              <li>
+                <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
+                  <path d="M1 4h24" fill="none" stroke="#a08659" stroke-linecap="round" stroke-width="1.32"></path>
+                </svg><span>ABot-Recon + LC</span>
+              </li>
+            </ul>
+          </div>
+          <figure aria-labelledby="chart-kitti-title metric-kitti" class="benchmark-chart" id="chart-kitti">
+            <figcaption class="benchmark-heading">
+              <div class="benchmark-context">
+                <h3 id="chart-kitti-title">Camera trajectory accuracy</h3>
+                <p class="benchmark-source" id="metric-kitti">KITTI <span aria-hidden="true">·</span> VGGT-Long++</p>
+              </div>
+              <dl class="metric-list">
+                <div class="benchmark-result">
+                  <dt>Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> <span aria-hidden="true">↓</span></dt>
+                  <dd><span class="benchmark-number">10.55</span><span class="benchmark-unit">m</span></dd>
+                </div>
+              </dl>
+            </figcaption>
+            <table aria-description="Errors in meters, averaged across sequences. Lower is better." aria-labelledby="chart-kitti-title metric-kitti" class="benchmark-table" style="--domain: 33.29">
+              <colgroup>
+                <col class="method-col" />
+                <col />
+              </colgroup>
+              <thead class="sr-only">
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Mean ATE RMSE (m)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="our-method" data-method="full">
+                  <th scope="row">VGGT-Long++</th>
+                  <td>
+                    <div class="measure" style="--value: 10.55">
+
+                      <span class="measure-value">10.55</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="closer">
+                  <th scope="row">CLoSeR</th>
+                  <td>
+                    <div class="measure" style="--value: 12.79">
+
+                      <span class="measure-value">12.79</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="abot">
+                  <th scope="row">ABot-Recon + LC</th>
+                  <td>
+                    <div class="measure" style="--value: 13.49">
+
+                      <span class="measure-value">13.49</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="horizon">
+                  <th scope="row">HorizonStream + LC</th>
+                  <td>
+                    <div class="measure" style="--value: 17.98">
+
+                      <span class="measure-value">17.98</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="lingbot">
+                  <th scope="row">LingBot-Map</th>
+                  <td>
+                    <div class="measure" style="--value: 29.13">
+
+                      <span class="measure-value">29.13</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="predecessor">
+                  <th scope="row">VGGT-Long (π³)</th>
+                  <td>
+                    <div class="measure" style="--value: 33.29">
+
+                      <span class="measure-value">33.29</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </figure>
+        </div>
+        <div aria-labelledby="tab-oxford" class="result-panel" hidden id="results-oxford" role="tabpanel" tabindex="0">
+          <div aria-label="Oxford Spires point clouds and corresponding camera trajectories" class="sequence-grid" role="group">
+            <article aria-labelledby="scene-bodleian-02" class="sequence-column" data-cloud="assets/clouds/bodleian-02.points.gz?v=b260312eab">
+              <header class="sequence-head">
+                <h3 id="scene-bodleian-02">Bodleian-02</h3>
+                <p>
+                  <span class="frame-count">3,840 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>545 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of Bodleian-02." class="map-poster" height="480" loading="lazy" src="assets/clouds/bodleian-02.webp?v=04bc2dca53" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the Bodleian-02 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the Bodleian-02 point cloud" class="map-download" download href="assets/clouds/bodleian-02.ply.gz?v=940cd5f0d4" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the Bodleian-02 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="Bodleian-02 camera trajectories. ATE RMSE in metres. VGGT-Long++ 2.86, VGGT-Long (π³) 22.28, CLoSeR 5.96, ABot-Recon + LC 5.68." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/bodleian-02.svg?v=a78efd3969" width="400" />
+            </article>
+            <article aria-labelledby="scene-christ-church-05" class="sequence-column" data-cloud="assets/clouds/christ-church-05.points.gz?v=bae77c5e0d">
+              <header class="sequence-head">
+                <h3 id="scene-christ-church-05">Christ Church-05</h3>
+                <p>
+                  <span class="frame-count">3,840 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>802 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of Christ Church-05." class="map-poster" height="480" loading="lazy" src="assets/clouds/christ-church-05.webp?v=9ae16048bf" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the Christ Church-05 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the Christ Church-05 point cloud" class="map-download" download href="assets/clouds/christ-church-05.ply.gz?v=7048ab2edd" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the Christ Church-05 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="Christ Church-05 camera trajectories. ATE RMSE in metres. VGGT-Long++ 1.99, VGGT-Long (π³) 34.44, CLoSeR 8.02, ABot-Recon + LC 9.19." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/christ-church-05.svg?v=de3600d62c" width="400" />
+            </article>
+            <article aria-labelledby="scene-observatory-01" class="sequence-column" data-cloud="assets/clouds/observatory-01.points.gz?v=b8a0624ab2">
+              <header class="sequence-head">
+                <h3 id="scene-observatory-01">Observatory-01</h3>
+                <p>
+                  <span class="frame-count">3,840 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>269 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of Observatory-01." class="map-poster" height="480" loading="lazy" src="assets/clouds/observatory-01.webp?v=c86cc6b21e" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the Observatory-01 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the Observatory-01 point cloud" class="map-download" download href="assets/clouds/observatory-01.ply.gz?v=4e64bcd08b" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the Observatory-01 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="Observatory-01 camera trajectories. ATE RMSE in metres. VGGT-Long++ 1.44, VGGT-Long (π³) 6.57, CLoSeR 5.45, ABot-Recon + LC 4.60." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/observatory-01.svg?v=8f2b39203a" width="400" />
+            </article>
+
+          </div>
+
+          <figure aria-labelledby="chart-oxford-title metric-oxford" class="benchmark-chart" id="chart-oxford">
+            <figcaption class="benchmark-heading">
+              <div class="benchmark-context">
+                <h3 id="chart-oxford-title">Camera trajectory accuracy</h3>
+                <p class="benchmark-source" id="metric-oxford">Oxford Spires <span aria-hidden="true">·</span> VGGT-Long++</p>
+              </div>
+              <dl class="metric-list">
+                <div class="benchmark-result">
+                  <dt>Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> <span aria-hidden="true">↓</span></dt>
+                  <dd><span class="benchmark-number">1.41</span><span class="benchmark-unit">m</span></dd>
+                </div>
+              </dl>
+            </figcaption>
+            <table aria-description="Errors in meters, averaged across sequences. Lower is better." aria-labelledby="chart-oxford-title metric-oxford" class="benchmark-table" style="--domain: 8.49">
+              <colgroup>
+                <col class="method-col" />
+                <col />
+              </colgroup>
+              <thead class="sr-only">
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Mean ATE RMSE (m)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="our-method" data-method="full">
+                  <th scope="row">VGGT-Long++</th>
+                  <td>
+                    <div class="measure" style="--value: 1.41">
+
+                      <span class="measure-value">1.41</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="closer">
+                  <th scope="row">CLoSeR</th>
+                  <td>
+                    <div class="measure" style="--value: 4">
+
+                      <span class="measure-value">4.00</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="abot">
+                  <th scope="row">ABot-Recon + LC</th>
+                  <td>
+                    <div class="measure" style="--value: 4.02">
+
+                      <span class="measure-value">4.02</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="lingbot">
+                  <th scope="row">LingBot-Map</th>
+                  <td>
+                    <div class="measure" style="--value: 7.32">
+
+                      <span class="measure-value">7.32</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="horizon">
+                  <th scope="row">HorizonStream + LC</th>
+                  <td>
+                    <div class="measure" style="--value: 7.93">
+
+                      <span class="measure-value">7.93</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="predecessor">
+                  <th scope="row">VGGT-Long (π³)</th>
+                  <td>
+                    <div class="measure" style="--value: 8.49">
+
+                      <span class="measure-value">8.49</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </figure>
+        </div>
+        <div aria-labelledby="tab-vbr" class="result-panel" hidden id="results-vbr" role="tabpanel" tabindex="0">
+          <div aria-label="VBR point clouds and corresponding camera trajectories" class="sequence-grid" role="group">
+            <article aria-labelledby="scene-colosseo-0" class="sequence-column" data-cloud="assets/clouds/colosseo-0.points.gz?v=2ccf377e03">
+              <header class="sequence-head">
+                <h3 id="scene-colosseo-0">Colosseo-0</h3>
+                <p>
+                  <span class="frame-count">8,815 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>1,450 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of Colosseo-0." class="map-poster" height="480" loading="lazy" src="assets/clouds/colosseo-0.webp?v=f723506d78" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the Colosseo-0 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the Colosseo-0 point cloud" class="map-download" download href="assets/clouds/colosseo-0.ply.gz?v=f0d6bd12d7" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the Colosseo-0 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="Colosseo-0 camera trajectories. ATE RMSE in metres. VGGT-Long++ 2.40, VGGT-Long (π³) 68.87, CLoSeR 14.22, ABot-Recon + LC 16.69." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/colosseo-0.svg?v=c41322b4dd" width="400" />
+            </article>
+            <article aria-labelledby="scene-campus-1" class="sequence-column" data-cloud="assets/clouds/campus-1.points.gz?v=c79bd77248">
+              <header class="sequence-head">
+                <h3 id="scene-campus-1">Campus-1</h3>
+                <p>
+                  <span class="frame-count">11,671 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>2,948 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of Campus-1." class="map-poster" height="480" loading="lazy" src="assets/clouds/campus-1.webp?v=4cdafe8438" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the Campus-1 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the Campus-1 point cloud" class="map-download" download href="assets/clouds/campus-1.ply.gz?v=f3786a227a" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the Campus-1 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="Campus-1 camera trajectories. ATE RMSE in metres. VGGT-Long++ 2.57, VGGT-Long (π³) 39.30, CLoSeR 3.72, ABot-Recon + LC 4.30." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/campus-1.svg?v=80693e6317" width="400" />
+            </article>
+            <article aria-labelledby="scene-ciampino-1" class="sequence-column" data-cloud="assets/clouds/ciampino-1.points.gz?v=741ef4eb3c">
+              <header class="sequence-head">
+                <h3 id="scene-ciampino-1">Ciampino-1</h3>
+                <p>
+                  <span class="frame-count">18,846 frames</span><span aria-hidden="true" class="meta-dot">·</span><span>5,202 m</span>
+                </p>
+              </header>
+              <div class="map-stage">
+                <img alt="Full-sequence point cloud of Ciampino-1." class="map-poster" height="480" loading="lazy" src="assets/clouds/ciampino-1.webp?v=9080f5468d" width="828" />
+                <div class="map-tools">
+                  <button aria-label="Reset the Ciampino-1 viewpoint" class="map-reset" hidden title="Reset viewpoint" type="button">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button>
+                  <a aria-label="Download the Ciampino-1 point cloud" class="map-download" download href="assets/clouds/ciampino-1.ply.gz?v=896f5d8c78" title="Download point cloud (.ply.gz)"><svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-download" />
+                    </svg></a>
+                </div>
+                <button aria-label="Retry loading the Ciampino-1 point cloud" class="map-retry" hidden type="button">
+                  Retry
+                </button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+              <img alt="Ciampino-1 camera trajectories. ATE RMSE in metres. VGGT-Long++ 7.84, VGGT-Long (π³) 181.49, CLoSeR 16.94, ABot-Recon + LC 8.07." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/ciampino-1.svg?v=670aa39e2b" width="400" />
+            </article>
+
+          </div>
+
+          <figure aria-labelledby="chart-vbr-title metric-vbr" class="benchmark-chart" id="chart-vbr">
+            <figcaption class="benchmark-heading">
+              <div class="benchmark-context">
+                <h3 id="chart-vbr-title">Camera trajectory accuracy</h3>
+                <p class="benchmark-source" id="metric-vbr">VBR <span aria-hidden="true">·</span> VGGT-Long++</p>
+              </div>
+              <dl class="metric-list">
+                <div class="benchmark-result">
+                  <dt>Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> <span aria-hidden="true">↓</span></dt>
+                  <dd><span class="benchmark-number">3.59</span><span class="benchmark-unit">m</span></dd>
+                </div>
+              </dl>
+            </figcaption>
+            <table aria-description="Errors in meters, averaged across sequences. Lower is better." aria-labelledby="chart-vbr-title metric-vbr" class="benchmark-table" style="--domain: 72.2">
+              <colgroup>
+                <col class="method-col" />
+                <col />
+              </colgroup>
+              <thead class="sr-only">
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Mean ATE RMSE (m)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="our-method" data-method="full">
+                  <th scope="row">VGGT-Long++</th>
+                  <td>
+                    <div class="measure" style="--value: 3.59">
+
+                      <span class="measure-value">3.59</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="abot">
+                  <th scope="row">ABot-Recon + LC</th>
+                  <td>
+                    <div class="measure" style="--value: 9.99">
+
+                      <span class="measure-value">9.99</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="closer">
+                  <th scope="row">CLoSeR</th>
+                  <td>
+                    <div class="measure" style="--value: 11.15">
+
+                      <span class="measure-value">11.15</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="horizon">
+                  <th scope="row">HorizonStream + LC</th>
+                  <td>
+                    <div class="measure" style="--value: 17.64">
+
+                      <span class="measure-value">17.64</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="lingbot">
+                  <th scope="row">LingBot-Map</th>
+                  <td>
+                    <div class="measure" style="--value: 29.45">
+
+                      <span class="measure-value">29.45</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-method="predecessor">
+                  <th scope="row">VGGT-Long (π³)</th>
+                  <td>
+                    <div class="measure" style="--value: 72.2">
+
+                      <span class="measure-value">72.20</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="geometry section" data-preview-group id="geometry" aria-labelledby="geometry-title">
+      <div class="container">
+        <header class="section-heading">
+          <h2 id="geometry-title">Dense reconstruction</h2>
+          <div class="dense-tabs segments" role="tablist" aria-label="Dense reconstruction dataset"><button type="button" role="tab" id="dense-tab-kitti" aria-controls="dense-kitti" aria-selected="true" tabindex="0">KITTI</button>
+            <button type="button" role="tab" id="dense-tab-oxford" aria-controls="dense-oxford" aria-selected="false" tabindex="-1">Oxford Spires</button>
+            <button type="button" role="tab" id="dense-tab-vbr" aria-controls="dense-vbr" aria-selected="false" tabindex="-1">VBR</button>
+          </div>
+        </header>
+        <p class="sr-only" id="closeup-controls">
+          Hold a view to pause both rows. Drag horizontally or vertically to rotate its row and
+          release to resume. Use the arrow keys to rotate, Space to pause or play,
+          and Home or a double-click to restore the shared viewpoint.
+        </p>
+        <div aria-labelledby="dense-tab-kitti" class="dense-panel" id="dense-kitti" role="tabpanel">
+          <div aria-label="KITTI 05 reconstruction comparisons" class="dense-rail" role="region" tabindex="0">
+            <div class="dense-matrix">
+              <div class="dense-methods">
+                <h3 class="dense-label">KITTI 05 <span class="dense-rgb">· RGB</span></h3>
+                <span class="dense-label">CLoSeR</span><span class="dense-label">VGGT-Long (π³)</span><span class="dense-label">HorizonStream + LC</span><span class="dense-label ours">VGGT-Long++</span>
+              </div>
+              <figure class="landmark">
+                <div aria-describedby="closeup-controls" aria-labelledby="kitti-street-label" class="dense-row" role="group" tabindex="0">
+                  <div class="dense-cell">
+                    <img alt="Residential street in KITTI 05, reference photograph." decoding="async" draggable="false" height="370" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/street-rgb-480.webp?v=250ed5958b" srcset="
+                        assets/dense-closeups/kitti/street-rgb-480.webp?v=250ed5958b 480w,
+                        assets/dense-closeups/kitti/street-rgb.webp?v=d062ddb272 592w
+                      " width="592" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/street-closer-orbit.points.gz?v=557e3187ae" data-points="assets/dense-closeups/kitti/street-closer.points.gz?v=c4d855b053">
+                    <img alt="Residential street in KITTI 05, reconstructed by CLoSeR." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/street-closer-480.webp?v=c6a5c7857c" srcset="
+                        assets/dense-closeups/kitti/street-closer-480.webp?v=c6a5c7857c 480w,
+                        assets/dense-closeups/kitti/street-closer.webp?v=a102f4ef76     864w
+                      " width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/street-vggt-long-pi3-orbit.points.gz?v=e28b691ceb" data-points="assets/dense-closeups/kitti/street-vggt-long-pi3.points.gz?v=20b2301a6e">
+                    <img alt="Residential street in KITTI 05, reconstructed by VGGT-Long (π³)." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/street-vggt-long-pi3-480.webp?v=2a30a95ece" srcset="
+                        assets/dense-closeups/kitti/street-vggt-long-pi3-480.webp?v=2a30a95ece 480w,
+                        assets/dense-closeups/kitti/street-vggt-long-pi3.webp?v=257525b5cf     864w
+                      " width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/street-horizonstream-lc-orbit.points.gz?v=3425b5cfba" data-points="assets/dense-closeups/kitti/street-horizonstream-lc.points.gz?v=8490c83dee">
+                    <img alt="Residential street in KITTI 05, reconstructed by HorizonStream + LC." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/street-horizonstream-lc-480.webp?v=c9305356ad" srcset="
+                        assets/dense-closeups/kitti/street-horizonstream-lc-480.webp?v=c9305356ad 480w,
+                        assets/dense-closeups/kitti/street-horizonstream-lc.webp?v=8181fb1a71     864w
+                      " width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/street-vggt-long-pp-orbit.points.gz?v=930636dc5b" data-points="assets/dense-closeups/kitti/street-vggt-long-pp.points.gz?v=fd12206a26">
+                    <img alt="Residential street in KITTI 05, reconstructed by VGGT-Long++." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/street-vggt-long-pp-480.webp?v=0c92594222" srcset="
+                        assets/dense-closeups/kitti/street-vggt-long-pp-480.webp?v=0c92594222 480w,
+                        assets/dense-closeups/kitti/street-vggt-long-pp.webp?v=2b9c2ec786     864w
+                      " width="864" />
+                  </div>
+                </div>
+                <figcaption class="dense-row-meta" id="kitti-street-label">Residential street</figcaption>
+              </figure>
+              <figure class="landmark">
+                <div aria-describedby="closeup-controls" aria-labelledby="kitti-roof-label" class="dense-row" role="group" tabindex="0">
+                  <div class="dense-cell">
+                    <img alt="Roof and canopy in KITTI 05, reference photograph." decoding="async" draggable="false" height="370" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/roof-rgb-480.webp?v=81fc483357" srcset="
+                        assets/dense-closeups/kitti/roof-rgb-480.webp?v=81fc483357 480w,
+                        assets/dense-closeups/kitti/roof-rgb.webp?v=f505235851 592w
+                      " width="592" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/roof-closer-orbit.points.gz?v=cfca6639fa" data-points="assets/dense-closeups/kitti/roof-closer.points.gz?v=a3ad679ada">
+                    <img alt="Roof and canopy in KITTI 05, reconstructed by CLoSeR." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/roof-closer-480.webp?v=ce0057a953" srcset="
+                        assets/dense-closeups/kitti/roof-closer-480.webp?v=ce0057a953 480w,
+                        assets/dense-closeups/kitti/roof-closer.webp?v=a68b578d31     864w
+                      " width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/roof-vggt-long-pi3-orbit.points.gz?v=43c76aaff0" data-points="assets/dense-closeups/kitti/roof-vggt-long-pi3.points.gz?v=33fe82009e">
+                    <img alt="Roof and canopy in KITTI 05, reconstructed by VGGT-Long (π³)." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/roof-vggt-long-pi3-480.webp?v=0c29b237b0" srcset="
+                        assets/dense-closeups/kitti/roof-vggt-long-pi3-480.webp?v=0c29b237b0 480w,
+                        assets/dense-closeups/kitti/roof-vggt-long-pi3.webp?v=d117448c7a     864w
+                      " width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/roof-horizonstream-lc-orbit.points.gz?v=5b684c25d3" data-points="assets/dense-closeups/kitti/roof-horizonstream-lc.points.gz?v=2aeef8bb32">
+                    <img alt="Roof and canopy in KITTI 05, reconstructed by HorizonStream + LC." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/roof-horizonstream-lc-480.webp?v=a8d31148c7" srcset="
+                        assets/dense-closeups/kitti/roof-horizonstream-lc-480.webp?v=a8d31148c7 480w,
+                        assets/dense-closeups/kitti/roof-horizonstream-lc.webp?v=ec597e8520     864w
+                      " width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/kitti/roof-vggt-long-pp-orbit.points.gz?v=51a9913199" data-points="assets/dense-closeups/kitti/roof-vggt-long-pp.points.gz?v=2513c39e39">
+                    <img alt="Roof and canopy in KITTI 05, reconstructed by VGGT-Long++." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/kitti/roof-vggt-long-pp-480.webp?v=21ddd137f4" srcset="
+                        assets/dense-closeups/kitti/roof-vggt-long-pp-480.webp?v=21ddd137f4 480w,
+                        assets/dense-closeups/kitti/roof-vggt-long-pp.webp?v=bf39d4923a     864w
+                      " width="864" />
+                  </div>
+                </div>
+                <figcaption class="dense-row-meta" id="kitti-roof-label">Roof and canopy</figcaption>
+              </figure>
+            </div>
+          </div>
+          <button class="dense-retry" hidden type="button">Reload 3D view</button>
+        </div>
+        <div aria-labelledby="dense-tab-oxford" class="dense-panel" hidden id="dense-oxford" role="tabpanel">
+          <div aria-label="Bodleian-02 reconstruction comparisons" class="dense-rail" role="region" tabindex="0">
+            <div class="dense-matrix">
+              <div class="dense-methods">
+                <h3 class="dense-label">Bodleian-02 <span class="dense-rgb">· RGB</span></h3>
+                <span class="dense-label">CLoSeR</span><span class="dense-label">VGGT-Long (π³)</span><span class="dense-label">HorizonStream + LC</span><span class="dense-label ours">VGGT-Long++</span>
+              </div>
+              <figure class="landmark">
+                <div aria-describedby="closeup-controls" aria-labelledby="oxford-bridge-label" class="dense-row" role="group" tabindex="0">
+                  <div class="dense-cell">
+                    <img alt="Bridge of Sighs in Bodleian-02, reference photograph." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/bridge-rgb-480.webp?v=af9a71ab5c" srcset="assets/dense-closeups/oxford/bridge-rgb-480.webp?v=af9a71ab5c 480w, assets/dense-closeups/oxford/bridge-rgb.webp?v=51391b3e53 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/bridge-closer-orbit.points.gz?v=97a496fc92" data-points="assets/dense-closeups/oxford/bridge-closer.points.gz?v=5e7e47f88c">
+                    <img alt="Bridge of Sighs in Bodleian-02, reconstructed by CLoSeR." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/bridge-closer-480.webp?v=d4154e30a5" srcset="assets/dense-closeups/oxford/bridge-closer-480.webp?v=d4154e30a5 480w, assets/dense-closeups/oxford/bridge-closer.webp?v=ac32ccd06d 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/bridge-vggt-long-pi3-orbit.points.gz?v=36003a8d84" data-points="assets/dense-closeups/oxford/bridge-vggt-long-pi3.points.gz?v=500cdb04e4">
+                    <img alt="Bridge of Sighs in Bodleian-02, reconstructed by VGGT-Long (π³)." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/bridge-vggt-long-pi3-480.webp?v=87ed857a33" srcset="assets/dense-closeups/oxford/bridge-vggt-long-pi3-480.webp?v=87ed857a33 480w, assets/dense-closeups/oxford/bridge-vggt-long-pi3.webp?v=318ba571d6 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/bridge-horizonstream-lc-orbit.points.gz?v=3ac4a32894" data-points="assets/dense-closeups/oxford/bridge-horizonstream-lc.points.gz?v=edf3295bff">
+                    <img alt="Bridge of Sighs in Bodleian-02, reconstructed by HorizonStream + LC." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/bridge-horizonstream-lc-480.webp?v=5e0fa20a6e" srcset="assets/dense-closeups/oxford/bridge-horizonstream-lc-480.webp?v=5e0fa20a6e 480w, assets/dense-closeups/oxford/bridge-horizonstream-lc.webp?v=6c45cef640 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/bridge-vggt-long-pp-orbit.points.gz?v=e1d8a7eecf" data-points="assets/dense-closeups/oxford/bridge-vggt-long-pp.points.gz?v=03e768d060">
+                    <img alt="Bridge of Sighs in Bodleian-02, reconstructed by VGGT-Long++." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/bridge-vggt-long-pp-480.webp?v=c37ff4b93e" srcset="assets/dense-closeups/oxford/bridge-vggt-long-pp-480.webp?v=c37ff4b93e 480w, assets/dense-closeups/oxford/bridge-vggt-long-pp.webp?v=068173e34a 864w" width="864" />
+                  </div>
+                </div>
+                <figcaption class="dense-row-meta" id="oxford-bridge-label">Bridge of Sighs</figcaption>
+              </figure>
+              <figure class="landmark" id="gabled-street-corner">
+                <div aria-describedby="closeup-controls" aria-labelledby="oxford-gables-label" class="dense-row" role="group" tabindex="0">
+                  <div class="dense-cell">
+                    <img alt="Gabled street corner in Bodleian-02, reference photograph." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/gables-rgb-480.webp?v=a040387729" srcset="assets/dense-closeups/oxford/gables-rgb-480.webp?v=a040387729 480w, assets/dense-closeups/oxford/gables-rgb.webp?v=6ca6deb786 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/gables-closer-orbit.points.gz?v=7da5e0004b" data-points="assets/dense-closeups/oxford/gables-closer.points.gz?v=9ee4f4f728">
+                    <img alt="Gabled street corner in Bodleian-02, reconstructed by CLoSeR." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/gables-closer-480.webp?v=fd82815b6d" srcset="assets/dense-closeups/oxford/gables-closer-480.webp?v=fd82815b6d 480w, assets/dense-closeups/oxford/gables-closer.webp?v=0e60e2a7d0 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/gables-vggt-long-pi3-orbit.points.gz?v=60d0329f69" data-points="assets/dense-closeups/oxford/gables-vggt-long-pi3.points.gz?v=ce5ad8db3d">
+                    <img alt="Gabled street corner in Bodleian-02, reconstructed by VGGT-Long (π³)." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/gables-vggt-long-pi3-480.webp?v=9d640f571c" srcset="assets/dense-closeups/oxford/gables-vggt-long-pi3-480.webp?v=9d640f571c 480w, assets/dense-closeups/oxford/gables-vggt-long-pi3.webp?v=37266bdfcc 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/gables-horizonstream-lc-orbit.points.gz?v=2a5f685e9b" data-points="assets/dense-closeups/oxford/gables-horizonstream-lc.points.gz?v=e7066fdb84">
+                    <img alt="Gabled street corner in Bodleian-02, reconstructed by HorizonStream + LC." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/gables-horizonstream-lc-480.webp?v=b02592f63b" srcset="assets/dense-closeups/oxford/gables-horizonstream-lc-480.webp?v=b02592f63b 480w, assets/dense-closeups/oxford/gables-horizonstream-lc.webp?v=b4b4c4550f 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/oxford/gables-vggt-long-pp-orbit.points.gz?v=a24b8a0f71" data-points="assets/dense-closeups/oxford/gables-vggt-long-pp.points.gz?v=c739fc7c49">
+                    <img alt="Gabled street corner in Bodleian-02, reconstructed by VGGT-Long++." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/oxford/gables-vggt-long-pp-480.webp?v=a7d843b297" srcset="assets/dense-closeups/oxford/gables-vggt-long-pp-480.webp?v=a7d843b297 480w, assets/dense-closeups/oxford/gables-vggt-long-pp.webp?v=2e7bb8999f 864w" width="864" />
+                  </div>
+                </div>
+                <figcaption class="dense-row-meta" id="oxford-gables-label">Gabled street corner</figcaption>
+              </figure>
+            </div>
+          </div>
+          <button class="dense-retry" hidden type="button">Reload 3D view</button>
+        </div>
+        <div aria-labelledby="dense-tab-vbr" class="dense-panel" hidden id="dense-vbr" role="tabpanel">
+          <div aria-label="Colosseo-0 reconstruction comparisons" class="dense-rail" role="region" tabindex="0">
+            <div class="dense-matrix">
+              <div class="dense-methods">
+                <h3 class="dense-label">Colosseo-0 <span class="dense-rgb">· RGB</span></h3>
+                <span class="dense-label">CLoSeR</span><span class="dense-label">VGGT-Long (π³)</span><span class="dense-label">HorizonStream + LC</span><span class="dense-label ours">VGGT-Long++</span>
+              </div>
+              <figure class="landmark">
+                <div aria-describedby="closeup-controls" aria-labelledby="vbr-fence-label" class="dense-row" role="group" tabindex="0">
+                  <div class="dense-cell">
+                    <img alt="Iron fence in Colosseo-0, reference photograph." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/fence-rgb-480.webp?v=b96a578f02" srcset="assets/dense-closeups/vbr/fence-rgb-480.webp?v=b96a578f02 480w, assets/dense-closeups/vbr/fence-rgb.webp?v=2bd9d2b178 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/fence-closer-orbit.points.gz?v=a731aa6d09" data-points="assets/dense-closeups/vbr/fence-closer.points.gz?v=adc08e085c">
+                    <img alt="Iron fence in Colosseo-0, reconstructed by CLoSeR." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/fence-closer-480.webp?v=aa8e297300" srcset="assets/dense-closeups/vbr/fence-closer-480.webp?v=aa8e297300 480w, assets/dense-closeups/vbr/fence-closer.webp?v=c04cd5e7e9 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/fence-vggt-long-pi3-orbit.points.gz?v=da7af0988a" data-points="assets/dense-closeups/vbr/fence-vggt-long-pi3.points.gz?v=8e7707d25f">
+                    <img alt="Iron fence in Colosseo-0, reconstructed by VGGT-Long (π³)." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/fence-vggt-long-pi3-480.webp?v=8c54dc36ba" srcset="assets/dense-closeups/vbr/fence-vggt-long-pi3-480.webp?v=8c54dc36ba 480w, assets/dense-closeups/vbr/fence-vggt-long-pi3.webp?v=dbf0287971 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/fence-horizonstream-lc-orbit.points.gz?v=9af61157bf" data-points="assets/dense-closeups/vbr/fence-horizonstream-lc.points.gz?v=b909b91915">
+                    <img alt="Iron fence in Colosseo-0, reconstructed by HorizonStream + LC." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/fence-horizonstream-lc-480.webp?v=37fed58cb0" srcset="assets/dense-closeups/vbr/fence-horizonstream-lc-480.webp?v=37fed58cb0 480w, assets/dense-closeups/vbr/fence-horizonstream-lc.webp?v=5c204b613a 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/fence-vggt-long-pp-orbit.points.gz?v=621ba1930b" data-points="assets/dense-closeups/vbr/fence-vggt-long-pp.points.gz?v=57a7774861">
+                    <img alt="Iron fence in Colosseo-0, reconstructed by VGGT-Long++." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/fence-vggt-long-pp-480.webp?v=291903488d" srcset="assets/dense-closeups/vbr/fence-vggt-long-pp-480.webp?v=291903488d 480w, assets/dense-closeups/vbr/fence-vggt-long-pp.webp?v=b60d7e11f5 864w" width="864" />
+                  </div>
+                </div>
+                <figcaption class="dense-row-meta" id="vbr-fence-label">Iron fence</figcaption>
+              </figure>
+              <figure class="landmark">
+                <div aria-describedby="closeup-controls" aria-labelledby="vbr-steps-label" class="dense-row" role="group" tabindex="0">
+                  <div class="dense-cell">
+                    <img alt="Terrace steps in Colosseo-0, reference photograph." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/steps-rgb-480.webp?v=1f7effb33c" srcset="assets/dense-closeups/vbr/steps-rgb-480.webp?v=1f7effb33c 480w, assets/dense-closeups/vbr/steps-rgb.webp?v=83f51a7aa5 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/steps-closer-orbit.points.gz?v=2dd718fb9c" data-points="assets/dense-closeups/vbr/steps-closer.points.gz?v=7d40e2fa2d">
+                    <img alt="Terrace steps in Colosseo-0, reconstructed by CLoSeR." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/steps-closer-480.webp?v=db57322620" srcset="assets/dense-closeups/vbr/steps-closer-480.webp?v=db57322620 480w, assets/dense-closeups/vbr/steps-closer.webp?v=9b8da73fc1 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/steps-vggt-long-pi3-orbit.points.gz?v=b8b0338c51" data-points="assets/dense-closeups/vbr/steps-vggt-long-pi3.points.gz?v=dbb096fc64">
+                    <img alt="Terrace steps in Colosseo-0, reconstructed by VGGT-Long (π³)." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/steps-vggt-long-pi3-480.webp?v=0d9cc16cd7" srcset="assets/dense-closeups/vbr/steps-vggt-long-pi3-480.webp?v=0d9cc16cd7 480w, assets/dense-closeups/vbr/steps-vggt-long-pi3.webp?v=8a4ced2caa 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/steps-horizonstream-lc-orbit.points.gz?v=123d545d2f" data-points="assets/dense-closeups/vbr/steps-horizonstream-lc.points.gz?v=c70b82d04b">
+                    <img alt="Terrace steps in Colosseo-0, reconstructed by HorizonStream + LC." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/steps-horizonstream-lc-480.webp?v=0afdd6cff8" srcset="assets/dense-closeups/vbr/steps-horizonstream-lc-480.webp?v=0afdd6cff8 480w, assets/dense-closeups/vbr/steps-horizonstream-lc.webp?v=2c5eb1547f 864w" width="864" />
+                  </div>
+                  <div class="dense-cell" data-orbit-points="assets/dense-closeups/vbr/steps-vggt-long-pp-orbit.points.gz?v=954d1595e5" data-points="assets/dense-closeups/vbr/steps-vggt-long-pp.points.gz?v=be40d01b5a">
+                    <img alt="Terrace steps in Colosseo-0, reconstructed by VGGT-Long++." decoding="async" draggable="false" height="540" loading="lazy" sizes="(min-width: 1400px) 240px, (min-width: 751px) 17vw, 134px" src="assets/dense-closeups/vbr/steps-vggt-long-pp-480.webp?v=3a5e759a79" srcset="assets/dense-closeups/vbr/steps-vggt-long-pp-480.webp?v=3a5e759a79 480w, assets/dense-closeups/vbr/steps-vggt-long-pp.webp?v=9f0902186e 864w" width="864" />
+                  </div>
+                </div>
+                <figcaption class="dense-row-meta" id="vbr-steps-label">Terrace steps</figcaption>
+              </figure>
+            </div>
+          </div>
+          <button class="dense-retry" hidden type="button">Reload 3D view</button>
+        </div>
+        <figure aria-labelledby="oxford-quality-title oxford-quality-dataset" class="benchmark-chart oxford-quality" id="dense-quality">
+          <figcaption class="benchmark-heading">
+            <div class="benchmark-context">
+              <h3 id="oxford-quality-title">Dense reconstruction quality</h3>
+              <p class="benchmark-source" id="oxford-quality-dataset">
+                Oxford Spires <span aria-hidden="true">·</span> VGGT-Long++
+              </p>
+            </div>
+            <dl class="metric-list">
+              <div class="benchmark-result">
+                <dt>Mean Chamfer distance <span aria-hidden="true">↓</span></dt>
+                <dd><span class="benchmark-number">1.351</span><span class="benchmark-unit">m</span></dd>
+              </div>
+              <div class="benchmark-result">
+                <dt>Mean F1 at 4 m <span aria-hidden="true">↑</span></dt>
+                <dd><span class="benchmark-number">92.04</span><span class="benchmark-unit">%</span></dd>
+              </div>
+            </dl>
+          </figcaption>
+          <table aria-label="Mean dense reconstruction quality on Oxford Spires" class="benchmark-table quality-table" style="--domain: 2.011">
+            <colgroup>
+              <col class="method-col" />
+              <col />
+              <col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Method</span></th>
+                <th scope="col">
+                  Chamfer distance
+                  <span class="metric-unit">(m) <span aria-hidden="true">↓</span></span><span class="sr-only">, lower is better</span>
+                </th>
+                <th scope="col">
+                  F1 at 4 m
+                  <span class="metric-unit">(%) <span aria-hidden="true">↑</span></span><span class="sr-only">, higher is better</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="our-method">
+                <th scope="row">VGGT-Long++</th>
+                <td>
+                  <div class="measure" style="--value: 1.351">
+                    <span class="measure-value">1.351</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="measure" style="--value: 92.04">
+                    <span class="measure-value">92.04</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">CLoSeR</th>
+                <td>
+                  <div class="measure" style="--value: 1.461">
+                    <span class="measure-value">1.461</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="measure" style="--value: 90.41">
+                    <span class="measure-value">90.41</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">LingBot-Map</th>
+                <td>
+                  <div class="measure" style="--value: 1.477">
+                    <span class="measure-value">1.477</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="measure" style="--value: 90.58">
+                    <span class="measure-value">90.58</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ABot-Recon + LC</th>
+                <td>
+                  <div class="measure" style="--value: 1.556">
+                    <span class="measure-value">1.556</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="measure" style="--value: 89.98">
+                    <span class="measure-value">89.98</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">HorizonStream + LC</th>
+                <td>
+                  <div class="measure" style="--value: 1.946">
+                    <span class="measure-value">1.946</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="measure" style="--value: 85.96">
+                    <span class="measure-value">85.96</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">VGGT-Long (π³)</th>
+                <td>
+                  <div class="measure" style="--value: 2.011">
+                    <span class="measure-value">2.011</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="measure" style="--value: 85.91">
+                    <span class="measure-value">85.91</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wild section" data-preview-group id="in-the-wild" aria-labelledby="wild-heading">
+      <div class="container">
+        <header class="section-heading">
+          <h2 id="wild-heading">In the wild</h2>
+          <div role="tablist" class="wild-tabs segments" aria-label="In the wild city">
+            <button type="button" role="tab" id="wild-krakow" aria-controls="field-krakow" aria-selected="true" tabindex="0">Kraków</button>
+            <button type="button" role="tab" id="wild-san-francisco" aria-controls="field-san-francisco" aria-selected="false" tabindex="-1">San Francisco</button>
+          </div>
+        </header>
+        <div role="tabpanel" class="wild-panel" id="field-krakow" aria-labelledby="wild-krakow" tabindex="0">
+          <h3 class="wild-print-name">Kraków</h3>
+          <div class="wild-plate">
+            <div class="wild-cloud wild-map" data-view-label="Kraków reconstruction with a color-coded camera trajectory" data-cloud="assets/wild/krakow-overview.points.gz?v=30791fbece">
+              <div class="map-stage">
+                <picture>
+                  <source media="(max-width: 680px)" srcset="assets/wild/krakow-overview-compact.webp?v=d396552cef" width="784" height="320">
+                  <img class="map-poster" alt="The full Kraków reconstruction. Camera frusta trace the drive from blue through green to red. The numbered markers locate the street-level details." width="1440" height="558" loading="lazy" decoding="async" src="assets/wild/krakow-overview.webp?v=ebb85eb6ea">
+                </picture>
+                <div class="wild-places" aria-hidden="true"><span class="wild-pin" data-index="1" data-frame="9770" data-world="109.91801077101017 -0.18352680946459013 0.18875848188546646" style="--pin-x:85.292433%;--pin-y:81.210480%;--compact-x:87.396311%;--compact-y:81.210480%"></span><span class="wild-pin" data-index="2" data-frame="12944" data-world="-14.096866373206538 10.988760364218091 54.6735325207064" style="--pin-x:58.462465%;--pin-y:7.763459%;--compact-x:59.030701%;--compact-y:7.763459%"></span></div>
+                <span class="wild-count">13,687 frames</span>
+                <div class="map-tools"><button type="button" class="map-reset" aria-label="Reset Kraków overview" title="Reset viewpoint" hidden>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button></div>
+                <button type="button" class="map-retry" aria-label="Retry loading Kraków overview" hidden>Retry</button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+            </div>
+            <div class="wild-details">
+              <div class="wild-cloud wild-detail" data-index="1" data-frame="9770" data-view-label="Kraków, location 1: Shopfronts below an ornate stone facade with rows of tall windows." data-rest-yaw="7.0" data-rest-pitch="-1.0" data-cloud="assets/wild/krakow-01-detail.points.gz?v=e77e2c4d36">
+                <div class="map-stage">
+                  <img class="map-poster" alt="Kraków, location 1. Shopfronts below an ornate stone facade with rows of tall windows." width="720" height="480" loading="lazy" decoding="async" src="assets/wild/krakow-01-detail-view.webp?v=edd5a755a0">
+                  <span class="wild-key" aria-hidden="true">1</span>
+                  <div class="map-tools"><button type="button" class="map-reset" aria-label="Reset Kraków detail 1" title="Reset viewpoint" hidden>
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#map-icon-reset" />
+                      </svg>
+                    </button></div>
+                  <button type="button" class="map-retry" aria-label="Retry loading Kraków detail 1" hidden>Retry</button>
+                  <span class="map-status sr-only" role="status"></span>
+                </div>
+              </div>
+              <div class="wild-cloud wild-detail" data-index="2" data-frame="12944" data-view-label="Kraków, location 2: A round red-brick bastion rises from a pale stone base beside a grassy slope." data-rest-yaw="-7.0" data-rest-pitch="-1.0" data-cloud="assets/wild/krakow-01-landmark.points.gz?v=7c5655a767">
+                <div class="map-stage">
+                  <img class="map-poster" alt="Kraków, location 2. A round red-brick bastion rises from a pale stone base beside a grassy slope." width="720" height="480" loading="lazy" decoding="async" src="assets/wild/krakow-01-landmark-view.webp?v=5d2ce001d1">
+                  <span class="wild-key" aria-hidden="true">2</span>
+                  <div class="map-tools"><button type="button" class="map-reset" aria-label="Reset Kraków detail 2" title="Reset viewpoint" hidden>
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#map-icon-reset" />
+                      </svg>
+                    </button></div>
+                  <button type="button" class="map-retry" aria-label="Retry loading Kraków detail 2" hidden>Retry</button>
+                  <span class="map-status sr-only" role="status"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div role="tabpanel" class="wild-panel" id="field-san-francisco" aria-labelledby="wild-san-francisco" tabindex="0" hidden>
+          <h3 class="wild-print-name">San Francisco</h3>
+          <div class="wild-plate">
+            <div class="wild-cloud wild-map" data-view-label="San Francisco reconstruction with a color-coded camera trajectory" data-cloud="assets/wild/sf-overview.points.gz?v=4c0dfa41d4">
+              <div class="map-stage">
+                <picture>
+                  <source media="(max-width: 680px)" srcset="assets/wild/sf-overview-compact.webp?v=e337a0f9b8" width="784" height="320">
+                  <img class="map-poster" alt="The full San Francisco reconstruction. Camera frusta trace the drive from blue through green to red. The numbered markers locate the street-level details." width="1440" height="558" loading="lazy" decoding="async" src="assets/wild/sf-overview.webp?v=fba5ccc622">
+                </picture>
+                <div class="wild-places" aria-hidden="true"><span class="wild-pin" data-index="1" data-frame="4543" data-world="-16.94111357011951 0.5236042554318127 0.5326660389565768" style="--pin-x:81.180372%;--pin-y:58.423750%;--compact-x:82.048338%;--compact-y:58.084818%"></span><span class="wild-pin" data-index="2" data-frame="10928" data-world="29.968411206999686 1.2910580976711232 15.988783800410792" style="--pin-x:14.473295%;--pin-y:31.439891%;--compact-x:13.785077%;--compact-y:31.883102%"></span></div>
+                <span class="wild-count">11,260 frames</span>
+                <div class="map-tools"><button type="button" class="map-reset" aria-label="Reset San Francisco overview" title="Reset viewpoint" hidden>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <use href="#map-icon-reset" />
+                    </svg>
+                  </button></div>
+                <button type="button" class="map-retry" aria-label="Retry loading San Francisco overview" hidden>Retry</button>
+                <span class="map-status sr-only" role="status"></span>
+              </div>
+            </div>
+            <div class="wild-details">
+              <div class="wild-cloud wild-detail" data-index="1" data-frame="4543" data-view-label="San Francisco, location 1: A white lattice facade wraps around a street corner above dark storefront windows." data-rest-yaw="6.0" data-rest-pitch="0.0" data-cloud="assets/wild/sf-detail.points.gz?v=8e37dc8f9c">
+                <div class="map-stage">
+                  <img class="map-poster" alt="San Francisco, location 1. A white lattice facade wraps around a street corner above dark storefront windows." width="720" height="480" loading="lazy" decoding="async" src="assets/wild/sf-detail-view.webp?v=bf3fc5492e">
+                  <span class="wild-key" aria-hidden="true">1</span>
+                  <div class="map-tools"><button type="button" class="map-reset" aria-label="Reset San Francisco detail 1" title="Reset viewpoint" hidden>
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#map-icon-reset" />
+                      </svg>
+                    </button></div>
+                  <button type="button" class="map-retry" aria-label="Retry loading San Francisco detail 1" hidden>Retry</button>
+                  <span class="map-status sr-only" role="status"></span>
+                </div>
+              </div>
+              <div class="wild-cloud wild-detail" data-index="2" data-frame="10928" data-view-label="San Francisco, location 2: A carved stone rose window sits above the pointed entrance arch of a Gothic cathedral." data-rest-yaw="6.0" data-rest-pitch="-3.0" data-cloud="assets/wild/sf-landmark.points.gz?v=633e087a58">
+                <div class="map-stage">
+                  <img class="map-poster" alt="San Francisco, location 2. A carved stone rose window sits above the pointed entrance arch of a Gothic cathedral." width="720" height="480" loading="lazy" decoding="async" src="assets/wild/sf-landmark-view.webp?v=1696678444">
+                  <span class="wild-key" aria-hidden="true">2</span>
+                  <div class="map-tools"><button type="button" class="map-reset" aria-label="Reset San Francisco detail 2" title="Reset viewpoint" hidden>
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <use href="#map-icon-reset" />
+                      </svg>
+                    </button></div>
+                  <button type="button" class="map-retry" aria-label="Retry loading San Francisco detail 2" hidden>Retry</button>
+                  <span class="map-status sr-only" role="status"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="citation section" id="citation" aria-labelledby="citation-title">
+      <div class="container">
+        <h2 id="citation-title">Citation</h2>
+        <pre><code>@misc{xu2026vggtlongoptimizescalealign,
+  title = {{VGGT-Long++}: Optimize Scale, Align Geometry, and Adapt Online
+           for Globally Consistent Long-Sequence {3D} Reconstruction},
+  author = {Rui Xu and Kai Deng and Siyuan Gao and Yigong Zhang and Jin Xie},
+  year = {2026},
+  eprint = {2611.41137},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CV},
+  url = {https://arxiv.org/abs/2611.41137}
+}</code></pre>
+      </div>
+    </section>
+</main>
+<footer><div class="container footer-inner"><a href="#top" class="footer-name">VGGT-Long++</a><a class="to-top" href="#top">Back to top <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></a></div></footer>
+<dialog aria-labelledby="lightbox-caption" id="lightbox">
+      <div class="lightbox-inner">
+        <div class="lightbox-bar">
+          <p id="lightbox-caption"></p>
+          <div class="lightbox-actions">
+            <button aria-pressed="false" id="lightbox-zoom" type="button">
+              Actual size</button><button aria-label="Close enlarged view" autofocus="" id="close-lightbox" type="button">
+              Close <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        </div>
+        <div aria-label="Enlarged figure" class="lightbox-stage" id="lightbox-stage" role="region" tabindex="0">
+          <img alt="" id="lightbox-image"/>
+        </div>
+      </div>
+    </dialog>
+</body>
+</html>
