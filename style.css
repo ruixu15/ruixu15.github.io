@@ -58,8 +58,8 @@ main {
 }
 h1, h2 { font-family: var(--serif); font-weight: 400; color: var(--ink); }
 h1 { grid-area: name; font-size: clamp(2.85rem, 4.5vw, 3.75rem); line-height: 1.03; letter-spacing: -.035em; }
-.bio { grid-area: bio; max-width: 65ch; margin-top: .85rem; font-size: 1.065rem; line-height: 1.65; text-wrap: balance; }
-.bio p + p { margin-top: .4rem; }
+.bio { grid-area: bio; margin-top: .85rem; font-size: 1.065rem; line-height: 1.65; }
+.bio > span { display: inline-block; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
 .bio a { text-decoration: underline; text-decoration-color: #c8a9bc; text-underline-offset: .17em; white-space: nowrap; }
 .bio a:hover { text-decoration-color: currentColor; }
 .links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; font-size: .94rem; }
