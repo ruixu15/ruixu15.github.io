@@ -194,6 +194,7 @@ function webglRenderer(canvas, gl) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const [index, { x, top, w, h }] of rects.entries()) {
+        if (!w || !h) continue;
         gl.bindFramebuffer(gl.FRAMEBUFFER, target);
         gl.viewport(0, 0, imageWidth, imageHeight);
         gl.clearColor(1, 1, 1, 1);
@@ -282,6 +283,7 @@ function softwareRenderer(canvas) {
       const [xx, xy, xz, xt] = view.x, [yx, yy, yz, yt] = view.y, [zx, zy, zz, zt] = view.z;
       const halfW = imageWidth / 2, halfH = imageHeight / 2;
       for (const [index, rect] of rects.entries()) {
+        if (!rect.w || !rect.h) continue;
         pixels.fill(0xffffffff);
         depth.fill(Infinity);
         for (const key of group ? [index, index + 4] : [index]) {
@@ -314,7 +316,7 @@ class CloseupRow {
   constructor(row, holdPointer, togglePlayback, onLost, onRestore) {
     this.row = row;
     this.onLost = onLost;
-    this.cells = [...row.querySelectorAll("[data-points]")];
+    this.cells = [...row.querySelectorAll("[data-points]")].filter(cell => cell.offsetWidth);
     this.canvas = document.createElement("canvas");
     this.canvas.className = "closeup-overlay";
     this.canvas.hidden = true;
@@ -528,6 +530,7 @@ class CloseupRow {
     return this.cells.map((cell) => {
       const b = cell.getBoundingClientRect(),
         border = cell.clientLeft;
+      if (!b.width) return { w: 0, h: 0 };
       const x = Math.round((b.left - bounds.left + border) * dpr),
         top = Math.round((b.top - bounds.top + border) * dpr);
       return {
@@ -568,12 +571,32 @@ class CloseupRow {
   }
 }
 
-// Both landmarks share one clock. All four maps in each row share the same camera move.
+// Only request the visible comparisons, including when rotating a phone or switching methods.
 export function mountPanel(panel) {
+  const picker = panel.querySelector(".compare-picker");
+  const paired = matchMedia("(max-width: 760px)");
+  let dispose = mountRows(panel);
+  function remount() {
+    dispose();
+    dispose = mountRows(panel);
+  }
+  picker.addEventListener("change", remount);
+  paired.addEventListener("change", remount);
+  return () => {
+    picker.removeEventListener("change", remount);
+    paired.removeEventListener("change", remount);
+    dispose();
+  };
+}
+
+// Both landmarks share one clock. All maps in each row share the same camera move.
+function mountRows(panel) {
   const events = new AbortController(),
     { signal } = events;
   const rail = panel.querySelector(".dense-rail");
   const retryButton = panel.querySelector(".dense-retry");
+  const playback = document.getElementById("toggle-motion");
+  const reset = document.getElementById("reset-comparison");
   const cycle = 6200;
   const heldPointers = new Set();
   let visible = false,
@@ -590,6 +613,10 @@ export function mountPanel(panel) {
   function controls() {
     retryButton.hidden = !failed;
     panel.setAttribute("aria-busy", String(busy));
+    playback.disabled = reset.disabled = !ready;
+    playback.classList.toggle("paused", !playing());
+    playback.title = playing() ? "Pause" : "Play";
+    playback.querySelector("span").textContent = playback.title;
   }
   function togglePlayback() {
     if (!ready) return;
@@ -659,6 +686,14 @@ export function mountPanel(panel) {
     }
   }
   retryButton.addEventListener("click", prepare, { signal });
+  playback.addEventListener("click", togglePlayback, { signal });
+  reset.addEventListener("click", () => {
+    playbackChoice = false;
+    elapsed = 0;
+    for (const row of rows) row.reset();
+    updateView();
+    sync();
+  }, { signal });
   const preload = new IntersectionObserver(
     ([entry]) => {
       if (entry.isIntersecting) {

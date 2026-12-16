@@ -1,6 +1,8 @@
 import { setupTabs } from "./tabs.js";
+import { revealResults } from "./motion.js?v=94585b607f";
 
 const byId = (id) => document.getElementById(id);
+const canView3D = "IntersectionObserver" in window && "ResizeObserver" in window;
 
 function navigation() {
   const header = document.querySelector(".masthead");
@@ -21,7 +23,10 @@ function navigation() {
   narrow.addEventListener("change", layout);
   toggle.addEventListener("click", () => open(!menu.hasAttribute("data-open")));
   document.addEventListener("click", (event) => {
-    if (event.target.closest("#site-nav a") || !header.contains(event.target)) open(false);
+    if (event.target.closest("a") || !header.contains(event.target)) open(false);
+  });
+  header.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !header.contains(event.relatedTarget)) open(false);
   });
   header.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && menu.hasAttribute("data-open")) {
@@ -68,29 +73,80 @@ function navigation() {
   highlight();
 }
 
-function film() {
-  const cover = byId("teaser-play");
-  const video = byId("teaser-video");
+// Delay even speculative loads until the 4D cover is requested.
+function poster(link) {
+  const template = link.querySelector("template");
+  if (template) {
+    template.content.querySelector("img").loading = "eager";
+    template.replaceWith(template.content);
+  }
+  return link.querySelector("img");
+}
 
-  video.controls = false;
-  video.tabIndex = -1;
-  cover.hidden = false;
-  cover.addEventListener("click", play);
-  function play(event) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    cover.hidden = true;
-    video.controls = true;
-    video.tabIndex = 0;
-    video.focus({ preventScroll: true });
-    video.play().catch(() => {
-      cover.hidden = false;
-      video.controls = false;
-      video.tabIndex = -1;
-      if (video.error) cover.removeEventListener("click", play);
-      cover.focus({ preventScroll: true });
+function videoCovers() {
+  if (!navigator.connection?.saveData) {
+    const warm = () => poster(byId("teaser-pi4-play"));
+    byId("teaser-4d").addEventListener("pointerenter", warm, { once: true });
+    byId("teaser-4d").addEventListener("focus", warm, { once: true });
+  }
+
+  const explore = byId("explore");
+  setupTabs(document.querySelector(".film-switch"), panel => {
+    const is4D = panel.id === "cover-4d";
+    explore.href = is4D ? "#pi4" : "#reconstructions";
+    explore.setAttribute("aria-label", is4D ? "Explore 4D results" : "Explore 3D results");
+    const link = panel.querySelector(".film");
+    const image = poster(link);
+    function ready() {
+      link.removeAttribute("aria-busy");
+      image.hidden = !image.naturalWidth;
+    }
+    if (image.complete) ready();
+    else if (!link.hasAttribute("aria-busy")) {
+      link.setAttribute("aria-busy", "true");
+      image.addEventListener("load", ready, { once: true });
+      image.addEventListener("error", ready, { once: true });
+    }
+  });
+}
+
+function films() {
+  const player = byId("film-player");
+  const video = byId("teaser-video");
+  const title = byId("film-title");
+  const direct = byId("film-direct");
+  if (!player.showModal) return;
+  let current;
+
+  function play(link) {
+    direct.hidden = true;
+    if (current !== link || video.error) {
+      current = link;
+      title.textContent = link.dataset.title;
+      player.classList.toggle("clip", link.classList.contains("pi4-clip"));
+      direct.href = link.href;
+      video.poster = poster(link).src;
+      video.src = link.href;
+    }
+    player.showModal();
+    video.play().catch(error => {
+      if (current === link && error.name !== "AbortError") direct.hidden = false;
     });
   }
+
+  for (const link of document.querySelectorAll(".film")) {
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      play(link);
+    });
+  }
+  video.addEventListener("error", () => { direct.hidden = false; });
+  byId("film-close").addEventListener("click", () => player.close());
+  player.addEventListener("close", () => { if (!player.open) video.pause(); });
+  player.addEventListener("click", event => {
+    if (event.target === player) player.close();
+  });
 }
 
 function figureViewer() {
@@ -128,9 +184,50 @@ function figureViewer() {
   });
 }
 
-// The poster and tabs are available immediately. Load the renderer on approach
-// and mount the currently selected panel, even if the user switched during import.
-function gallery(section, margin, loadRenderer, onSelect) {
+function citation() {
+  const button = byId("copy-citation");
+  const code = byId("bibtex");
+  const label = button.querySelector("span");
+  let timer;
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      label.textContent = "Copied";
+    } catch {
+      // The Clipboard API can be unavailable on an HTTP preview.
+      const selection = window.getSelection();
+      selection.selectAllChildren(code);
+      label.textContent = "BibTeX selected";
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => { label.textContent = "Copy BibTeX"; }, 2400);
+  });
+}
+
+// On small screens, keep our result visible while switching its comparison column.
+function comparisonPicker(panel) {
+  const heading = panel.querySelector(".dense-methods");
+  const select = document.createElement("select");
+  select.className = "compare-picker";
+  select.setAttribute("aria-label", "Compare VGGT-Long++ with");
+  for (const label of heading.querySelectorAll(".dense-label:not(.ours)")) {
+    select.add(new Option(label.textContent));
+  }
+  const rows = panel.querySelectorAll(".dense-row");
+  function update() {
+    for (const row of rows) {
+      row.querySelector(".comparison")?.classList.remove("comparison");
+      row.children[select.selectedIndex].classList.add("comparison");
+    }
+  }
+  heading.append(select);
+  select.addEventListener("change", update);
+  update();
+}
+
+// Show posters immediately and load only the selected panel once in view.
+function gallery(section, threshold, loadRenderer, onSelect) {
   let selected, mount, dispose;
   function mountSelected() {
     dispose?.();
@@ -141,17 +238,44 @@ function gallery(section, margin, loadRenderer, onSelect) {
     onSelect?.(panel);
     mountSelected();
   });
-  const near = new IntersectionObserver(async ([entry]) => {
-    if (!entry.isIntersecting) return;
+  if (!canView3D) return;
+  // During a smooth anchor jump, only the gallery at rest needs 3D data.
+  let timer;
+  function stopWaiting() {
+    removeEventListener("scroll", schedule);
+    section.removeEventListener("pointermove", start);
+    section.removeEventListener("focusin", start);
+    clearTimeout(timer);
+  }
+  async function start() {
+    stopWaiting();
     near.disconnect();
     mount = await loadRenderer(section);
     mountSelected();
-  }, { rootMargin: margin + "px 0px" });
-  near.observe(section);
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      // A tall viewport can still show the preceding maps after a jump to the last sections.
+      const atEnd = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
+      if (atEnd && ["#pi4", "#citation"].includes(location.hash) && matchMedia("(pointer: fine)").matches) {
+        section.addEventListener("pointermove", start);
+        section.addEventListener("focusin", start);
+        return;
+      }
+      start();
+    }, 110);
+  }
+  const near = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < threshold) return stopWaiting();
+    addEventListener("scroll", schedule, { passive: true });
+    schedule();
+  }, { rootMargin: "-75px 0px 0px", threshold });
+  near.observe(section.querySelector(".container"));
 }
 
 async function loadMaps(section) {
-  const { mapGallery } = await import("./cloud-viewer.js?v=77cb23ad44");
+  const { mapGallery } = await import("./cloud-viewer.js?v=4bf5ff2e6d");
   return mapGallery(section);
 }
 
@@ -160,10 +284,15 @@ const methods = document.querySelector(".method-modules");
 methods.dataset.enhanced = "";
 setupTabs(methods.querySelector(".method-tabs"), null, { keepHeight: true });
 const legend = document.querySelector(".trajectory-legend");
-gallery(byId("reconstructions"), 220, loadMaps, panel => {
+gallery(byId("reconstructions"), .15, loadMaps, panel => {
   panel.querySelector(".sequence-grid").after(legend);
 });
-gallery(byId("geometry"), 200, async () => (await import("./dense-closeups.js")).mountPanel);
-gallery(byId("in-the-wild"), 100, loadMaps);
-film();
+document.querySelectorAll(".dense-panel").forEach(comparisonPicker);
+document.querySelector(".compare-bar").hidden = !canView3D;
+gallery(byId("geometry"), .15, async () => (await import("./dense-closeups.js?v=d446c44ab0")).mountPanel);
+gallery(byId("in-the-wild"), .4, loadMaps);
+videoCovers();
+films();
 figureViewer();
+citation();
+revealResults();

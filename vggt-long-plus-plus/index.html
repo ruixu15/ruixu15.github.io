@@ -29,7 +29,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.png?v=6b50d161c2">
   <link rel="preload" as="font" href="assets/fonts/inter-semibold.woff" type="font/woff" crossorigin>
-  <link rel="preload" as="image" href="assets/teaser/film-poster.webp?v=22ec4fd312">
+  <link rel="preload" as="font" href="assets/fonts/noto-sans-extracondensed-semibold.woff" type="font/woff" media="(max-width: 680px)" crossorigin>
+  <link rel="preload" as="image" href="assets/teaser/3d-cover.jpg?v=2cfddf8481" fetchpriority="high">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -52,7 +53,7 @@
           { "@type": "Person", "name": "Kai Deng" },
           { "@type": "Person", "name": "Siyuan Gao" },
           { "@type": "Person", "name": "Yigong Zhang" },
-          { "@type": "Person", "name": "Jin Xie" }
+          { "@type": "Person", "name": "Jin Xie", "url": "https://csjinxie.github.io/" }
         ],
         "encoding": {
           "@type": "MediaObject",
@@ -87,8 +88,8 @@
       });
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=9adb0d5d91">
-  <script type="module" src="js/site.js?v=cc4a4dd9ac"></script>
+  <link rel="stylesheet" href="styles.css?v=d1c72a0740">
+  <script type="module" src="js/site.js?v=ca856561b9"></script>
   <noscript>
     <style>
       .segments,
@@ -118,12 +119,18 @@
   <a class="skip" href="#overview">Skip to the paper</a>
   <header class="masthead">
     <div class="container nav-inner">
-      <a class="wordmark" href="#top" aria-label="VGGT-Long++ home"><span>VGGT-Long<span class="brand-plus">++</span></span></a>
+      <a class="wordmark" href="#top" aria-label="VGGT-Long++ home"><img src="assets/favicon.png?v=6b50d161c2" width="32" height="32" alt=""></a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="site-nav" aria-expanded="false" hidden>Sections <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg></button>
       <nav id="site-nav" aria-label="Page sections">
-        <a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#reconstructions">Trajectories</a><a href="#geometry">Dense reconstruction</a><a href="#in-the-wild">In the wild</a><a href="#citation">Citation</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#reconstructions">3D trajectories</a>
+        <a href="#geometry">Dense reconstruction</a>
+        <a href="#in-the-wild">In the wild</a>
+        <a href="#pi4">4D</a>
+        <a href="#citation">Citation</a>
       </nav>
     </div>
   </header>
@@ -132,40 +139,60 @@
       <div class="container">
         <header class="paper-heading">
           <h1 id="paper-title">
-            <span class="title-line"><span class="title-phrase"><span class="paper-name">VGGT-Long++:</span> Optimize Scale,</span> <span class="title-phrase">Align Geometry, and Adapt Online</span></span>
-            <span class="title-line"><span class="title-phrase">for Globally Consistent</span> <span class="title-phrase">Long-Sequence 3D Reconstruction</span></span>
+            <span class="paper-name">VGGT-Long++</span>: Optimize Scale, Align Geometry, and Adapt Online
+            <br>for Globally Consistent Long-Sequence 3D Reconstruction
           </h1>
-          <div class="paper-details">
-            <div class="credits">
-              <ul class="authors" role="list" aria-label="Authors">
-                <li><a href="mailto:rui.xu@smail.nju.edu.cn">Rui Xu</a></li>
-                <li>Kai Deng</li>
-                <li>Siyuan Gao</li>
-                <li>Yigong Zhang</li>
-                <li><a href="mailto:csjxie@nju.edu.cn">Jin Xie</a></li>
-              </ul>
-              <p class="affiliation">School of Intelligence Science and Technology, <span class="institution">Nanjing University</span></p>
+          <div class="credits">
+            <ul class="authors" role="list" aria-label="Authors">
+              <li><a href="https://ruixu15.github.io/" rel="author">Rui Xu</a></li>
+              <li><a href="https://scholar.google.com/citations?user=ZH9MilgAAAAJ&amp;hl=en">Kai Deng</a></li>
+              <li>Siyuan Gao</li>
+              <li>Yigong Zhang</li>
+              <li><a href="https://csjinxie.github.io/" rel="author">Jin Xie</a></li>
+            </ul>
+            <p class="affiliation">School of Intelligence Science and Technology, <span class="institution">Nanjing University</span></p>
+          </div>
+          <div class="paper-actions">
+            <a id="paper-link" class="action primary" href="https://arxiv.org/abs/2611.41137" aria-label="Paper on arXiv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 3.5h8l4 4v13H6z" />
+                <path d="M14 3.5v4.8h4M9.5 12h5m-5 3.5h5" />
+              </svg>Paper</a>
+            <a id="code-link" class="action secondary" href="https://github.com/ruixu15/vggt-long-plus-plus" aria-label="Code on GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18" />
+              </svg>Code</a>
+            <a id="explore" class="action outline" href="#reconstructions" aria-label="Explore 3D results"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10" />
+              </svg>Explore</a>
+            <div class="film-switch segments" role="tablist" aria-label="Project video" hidden>
+              <button type="button" id="teaser-3d" role="tab" aria-controls="cover-3d" aria-selected="true">3D</button>
+              <button type="button" id="teaser-4d" role="tab" aria-controls="cover-4d" aria-selected="false" tabindex="-1">4D</button>
             </div>
-            <div class="paper-actions">
-              <a id="paper-link" class="action primary" href="https://arxiv.org/abs/2611.41137" aria-label="Paper on arXiv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 3.5h8l4 4v13H6z" />
-                  <path d="M14 3.5v4.8h4M9.5 12h5m-5 3.5h5" />
-                </svg>Paper</a>
-              <a id="code-link" class="action secondary" href="https://github.com/ruixu15/vggt-long-plus-plus" aria-label="Code on GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18" />
-                </svg>Code</a>
-            </div>
+            <noscript><a class="action outline" href="assets/teaser/VGGT-Long++-Pi4.mp4?v=7ad296952d" aria-label="Play 4D teaser">4D</a></noscript>
           </div>
         </header>
-        <figure class="film" id="teaser" aria-label="Project teaser">
-          <video id="teaser-video" src="assets/teaser/VGGT-Long++-teaser.mp4?v=7e0accd74a" poster="assets/teaser/film-poster.webp?v=22ec4fd312" preload="none" controls playsinline width="1600" height="900" aria-label="VGGT-Long++ project teaser" tabindex="0">
-            <a href="assets/teaser/VGGT-Long++-teaser.mp4?v=7e0accd74a">Open the project teaser</a>
-          </video>
-          <a id="teaser-play" class="film-cover" href="assets/teaser/VGGT-Long++-teaser.mp4?v=7e0accd74a" aria-label="Play project teaser, 2 minutes 59 seconds" aria-controls="teaser-video" hidden>
-            <span class="film-action"><svg width="11" height="13" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true">
-                <path d="M2 1.5c0-.6.6-.9 1.1-.6l9.6 6.5c.4.3.4.9 0 1.2l-9.6 6.5c-.5.3-1.1 0-1.1-.6z" />
-              </svg><span>Play teaser</span><span class="film-duration">2:59</span></span>
-          </a>
+        <figure id="teaser">
+          <div id="cover-3d" role="tabpanel" aria-labelledby="teaser-3d">
+            <a class="film" id="teaser-play" href="assets/teaser/VGGT-Long++-teaser.mp4?v=7e0accd74a"
+               data-title="3D reconstruction"
+               aria-label="Play 3D teaser, 2 minutes 59 seconds" aria-haspopup="dialog" aria-controls="film-player">
+              <img class="film-poster" src="assets/teaser/3d-cover.jpg?v=2cfddf8481" width="1600" height="900" alt="" fetchpriority="high">
+              <span class="film-action" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#play-icon"/></svg>
+              </span>
+            </a>
+          </div>
+          <div id="cover-4d" role="tabpanel" aria-labelledby="teaser-4d" hidden>
+            <a class="film" id="teaser-pi4-play" href="assets/teaser/VGGT-Long++-Pi4.mp4?v=7ad296952d"
+               data-title="4D reconstruction"
+               aria-label="Play 4D teaser, 1 minute 20 seconds" aria-haspopup="dialog" aria-controls="film-player">
+              <template>
+                <img class="film-poster" src="assets/teaser/pi4-cover.jpg?v=d405200773" width="1920" height="1080" alt="" loading="lazy">
+              </template>
+              <span class="film-action" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><use href="#play-icon"/></svg>
+              </span>
+            </a>
+          </div>
         </figure>
       </div>
     </section>
@@ -213,8 +240,7 @@
                 <path d="M8.5 4H4v4.5M15.5 20H20v-4.5M4.5 4.5l5 5m10 10-5-5" />
               </svg></span>
           </a>
-          <figcaption class="method-overview">VGGT-Long++ follows a streaming pipeline that reconstructs local
-            chunks as images arrive, with alignment proceeding asynchronously.</figcaption>
+          <figcaption class="method-overview">The model reconstructs local chunks as images arrive and aligns them asynchronously.</figcaption>
         </figure>
         <div class="method-modules">
           <div aria-label="Method components" aria-orientation="horizontal" class="method-tabs" hidden role="tablist">
@@ -292,7 +318,7 @@
     <section id="reconstructions" class="maps section" data-preview-group aria-labelledby="cloud-heading">
       <div class="container" id="trajectories">
         <header class="section-heading">
-          <h2 id="cloud-heading">Long-sequence reconstructions</h2>
+          <h2 id="cloud-heading">3D reconstruction</h2>
           <div class="dataset-tabs segments" role="tablist" aria-label="Long-sequence reconstruction dataset"><button type="button" role="tab" id="tab-kitti" aria-controls="results-kitti" aria-selected="true" tabindex="0">KITTI</button>
             <button type="button" role="tab" id="tab-oxford" aria-controls="results-oxford" aria-selected="false" tabindex="-1">Oxford Spires</button>
             <button type="button" role="tab" id="tab-vbr" aria-controls="results-vbr" aria-selected="false" tabindex="-1">VBR</button>
@@ -300,6 +326,8 @@
         </header>
         <svg aria-hidden="true" class="icon-definitions" height="0" width="0">
           <defs>
+            <path id="play-icon" d="M7 4.8c0-.9.9-1.4 1.6-.9l11 7.2c.7.5.7 1.3 0 1.8l-11 7.2c-.7.5-1.6 0-1.6-.9z"/>
+            <path d="M14 4h6v6m0-6-6 6M4 14v6h6m-6 0 6-6" id="map-icon-expand"></path>
             <path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4" id="map-icon-download"></path>
             <path d="M4 10a8 8 0 1 1 1.1 7M4 4v6h6" id="map-icon-reset"></path>
           </defs>
@@ -311,7 +339,7 @@
         </p>
         <div aria-labelledby="tab-kitti" class="result-panel" id="results-kitti" role="tabpanel" tabindex="0">
           <div aria-label="KITTI point clouds and corresponding camera trajectories" class="sequence-grid" role="group">
-            <article aria-labelledby="scene-kitti-02" class="sequence-column" data-cloud="assets/clouds/kitti-02.points.gz?v=83b9833bdb">
+            <article aria-labelledby="scene-kitti-02" class="sequence-column" data-cameras="assets/trajectories/kitti-02.bin?v=441fe960e0" data-cloud="assets/clouds/kitti-02.points.gz?v=83b9833bdb">
               <header class="sequence-head">
                 <h3 id="scene-kitti-02">KITTI 02</h3>
                 <p>
@@ -337,7 +365,7 @@
               </div>
               <img alt="KITTI 02 camera trajectories. ATE RMSE in metres. VGGT-Long++ 20.04, VGGT-Long (π³) 82.96, CLoSeR 28.38, ABot-Recon + LC 39.65." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/kitti-02.svg?v=8e4c791ea2" width="400" />
             </article>
-            <article aria-labelledby="scene-kitti-00" class="sequence-column" data-cloud="assets/clouds/kitti-00.points.gz?v=e72adf8395">
+            <article aria-labelledby="scene-kitti-00" class="sequence-column" data-cameras="assets/trajectories/kitti-00.bin?v=fde4d1d45d" data-cloud="assets/clouds/kitti-00.points.gz?v=e72adf8395">
               <header class="sequence-head">
                 <h3 id="scene-kitti-00">KITTI 00</h3>
                 <p>
@@ -363,7 +391,7 @@
               </div>
               <img alt="KITTI 00 camera trajectories. ATE RMSE in metres. VGGT-Long++ 4.50, VGGT-Long (π³) 12.95, CLoSeR 6.56, ABot-Recon + LC 11.67." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/kitti-00.svg?v=bac71163db" width="400" />
             </article>
-            <article aria-labelledby="scene-kitti-05" class="sequence-column" data-cloud="assets/clouds/kitti-05.points.gz?v=80d58b8a69">
+            <article aria-labelledby="scene-kitti-05" class="sequence-column" data-cameras="assets/trajectories/kitti-05.bin?v=b0764d5295" data-cloud="assets/clouds/kitti-05.points.gz?v=80d58b8a69">
               <header class="sequence-head">
                 <h3 id="scene-kitti-05">KITTI 05</h3>
                 <p>
@@ -391,7 +419,7 @@
             </article>
 
           </div>
-          <div class="trajectory-legend"><span class="legend-title" title="Each baseline trajectory is from the authors’ reproduction.">Camera trajectories</span>
+          <div class="trajectory-legend" title="Each baseline trajectory is from the authors’ reproduction.">
             <ul aria-label="Camera trajectory legend" class="trajectory-key" role="list">
               <li>
                 <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
@@ -401,7 +429,7 @@
               <li class="key-full">
                 <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
                   <path d="M1 4h24" fill="none" stroke="#772f48" stroke-linecap="round" stroke-width="2.7"></path>
-                </svg><span>VGGT-Long++</span>
+                </svg><span>VGGT-Long++ (π³)</span>
               </li>
               <li>
                 <svg aria-hidden="true" height="8" viewBox="0 0 26 8" width="26">
@@ -420,36 +448,31 @@
               </li>
             </ul>
           </div>
-          <figure aria-labelledby="chart-kitti-title metric-kitti" class="benchmark-chart" id="chart-kitti">
-            <figcaption class="benchmark-heading">
-              <div class="benchmark-context">
-                <h3 id="chart-kitti-title">Camera trajectory accuracy</h3>
-                <p class="benchmark-source" id="metric-kitti">KITTI <span aria-hidden="true">·</span> VGGT-Long++</p>
-              </div>
-              <dl class="metric-list">
-                <div class="benchmark-result">
-                  <dt>Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> <span aria-hidden="true">↓</span></dt>
-                  <dd><span class="benchmark-number">10.55</span><span class="benchmark-unit">m</span></dd>
-                </div>
-              </dl>
-            </figcaption>
+          <figure class="benchmark-chart" id="chart-kitti">
             <table aria-description="Errors in meters, averaged across sequences. Lower is better." aria-labelledby="chart-kitti-title metric-kitti" class="benchmark-table" style="--domain: 33.29">
               <colgroup>
                 <col class="method-col" />
                 <col />
               </colgroup>
-              <thead class="sr-only">
+              <thead>
                 <tr>
-                  <th scope="col">Method</th>
-                  <th scope="col">Mean ATE RMSE (m)</th>
+                  <th scope="col" id="chart-kitti-title"><span class="sr-only">Method on </span>KITTI</th>
+                  <th scope="col" id="metric-kitti">Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> (m) ↓</th>
                 </tr>
               </thead>
               <tbody>
+                <tr class="our-method" data-method="pi4">
+                  <th scope="row">VGGT-Long++ (π⁴)</th>
+                  <td>
+                    <div class="measure" style="--value: 7.21">
+                      <span class="measure-value">7.21</span>
+                    </div>
+                  </td>
+                </tr>
                 <tr class="our-method" data-method="full">
-                  <th scope="row">VGGT-Long++</th>
+                  <th scope="row">VGGT-Long++ (π³)</th>
                   <td>
                     <div class="measure" style="--value: 10.55">
-
                       <span class="measure-value">10.55</span>
                     </div>
                   </td>
@@ -505,7 +528,7 @@
         </div>
         <div aria-labelledby="tab-oxford" class="result-panel" hidden id="results-oxford" role="tabpanel" tabindex="0">
           <div aria-label="Oxford Spires point clouds and corresponding camera trajectories" class="sequence-grid" role="group">
-            <article aria-labelledby="scene-bodleian-02" class="sequence-column" data-cloud="assets/clouds/bodleian-02.points.gz?v=b260312eab">
+            <article aria-labelledby="scene-bodleian-02" class="sequence-column" data-cameras="assets/trajectories/bodleian-02.bin?v=1672e16828" data-cloud="assets/clouds/bodleian-02.points.gz?v=b260312eab">
               <header class="sequence-head">
                 <h3 id="scene-bodleian-02">Bodleian-02</h3>
                 <p>
@@ -531,7 +554,7 @@
               </div>
               <img alt="Bodleian-02 camera trajectories. ATE RMSE in metres. VGGT-Long++ 2.86, VGGT-Long (π³) 22.28, CLoSeR 5.96, ABot-Recon + LC 5.68." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/bodleian-02.svg?v=a78efd3969" width="400" />
             </article>
-            <article aria-labelledby="scene-christ-church-05" class="sequence-column" data-cloud="assets/clouds/christ-church-05.points.gz?v=bae77c5e0d">
+            <article aria-labelledby="scene-christ-church-05" class="sequence-column" data-cameras="assets/trajectories/christ-church-05.bin?v=f2fe1c0d38" data-cloud="assets/clouds/christ-church-05.points.gz?v=bae77c5e0d">
               <header class="sequence-head">
                 <h3 id="scene-christ-church-05">Christ Church-05</h3>
                 <p>
@@ -557,7 +580,7 @@
               </div>
               <img alt="Christ Church-05 camera trajectories. ATE RMSE in metres. VGGT-Long++ 1.99, VGGT-Long (π³) 34.44, CLoSeR 8.02, ABot-Recon + LC 9.19." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/christ-church-05.svg?v=de3600d62c" width="400" />
             </article>
-            <article aria-labelledby="scene-observatory-01" class="sequence-column" data-cloud="assets/clouds/observatory-01.points.gz?v=b8a0624ab2">
+            <article aria-labelledby="scene-observatory-01" class="sequence-column" data-cameras="assets/trajectories/observatory-01.bin?v=fbdfbe8814" data-cloud="assets/clouds/observatory-01.points.gz?v=b8a0624ab2">
               <header class="sequence-head">
                 <h3 id="scene-observatory-01">Observatory-01</h3>
                 <p>
@@ -586,37 +609,32 @@
 
           </div>
 
-          <figure aria-labelledby="chart-oxford-title metric-oxford" class="benchmark-chart" id="chart-oxford">
-            <figcaption class="benchmark-heading">
-              <div class="benchmark-context">
-                <h3 id="chart-oxford-title">Camera trajectory accuracy</h3>
-                <p class="benchmark-source" id="metric-oxford">Oxford Spires <span aria-hidden="true">·</span> VGGT-Long++</p>
-              </div>
-              <dl class="metric-list">
-                <div class="benchmark-result">
-                  <dt>Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> <span aria-hidden="true">↓</span></dt>
-                  <dd><span class="benchmark-number">1.41</span><span class="benchmark-unit">m</span></dd>
-                </div>
-              </dl>
-            </figcaption>
+          <figure class="benchmark-chart" id="chart-oxford">
             <table aria-description="Errors in meters, averaged across sequences. Lower is better." aria-labelledby="chart-oxford-title metric-oxford" class="benchmark-table" style="--domain: 8.49">
               <colgroup>
                 <col class="method-col" />
                 <col />
               </colgroup>
-              <thead class="sr-only">
+              <thead>
                 <tr>
-                  <th scope="col">Method</th>
-                  <th scope="col">Mean ATE RMSE (m)</th>
+                  <th scope="col" id="chart-oxford-title"><span class="sr-only">Method on </span>Oxford Spires</th>
+                  <th scope="col" id="metric-oxford">Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> (m) ↓</th>
                 </tr>
               </thead>
               <tbody>
                 <tr class="our-method" data-method="full">
-                  <th scope="row">VGGT-Long++</th>
+                  <th scope="row">VGGT-Long++ (π³)</th>
                   <td>
                     <div class="measure" style="--value: 1.41">
-
                       <span class="measure-value">1.41</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="our-method" data-method="pi4">
+                  <th scope="row">VGGT-Long++ (π⁴)</th>
+                  <td>
+                    <div class="measure" style="--value: 2.54">
+                      <span class="measure-value">2.54</span>
                     </div>
                   </td>
                 </tr>
@@ -671,7 +689,7 @@
         </div>
         <div aria-labelledby="tab-vbr" class="result-panel" hidden id="results-vbr" role="tabpanel" tabindex="0">
           <div aria-label="VBR point clouds and corresponding camera trajectories" class="sequence-grid" role="group">
-            <article aria-labelledby="scene-colosseo-0" class="sequence-column" data-cloud="assets/clouds/colosseo-0.points.gz?v=2ccf377e03">
+            <article aria-labelledby="scene-colosseo-0" class="sequence-column" data-cameras="assets/trajectories/colosseo-0.bin?v=847882ca9a" data-cloud="assets/clouds/colosseo-0.points.gz?v=2ccf377e03">
               <header class="sequence-head">
                 <h3 id="scene-colosseo-0">Colosseo-0</h3>
                 <p>
@@ -697,7 +715,7 @@
               </div>
               <img alt="Colosseo-0 camera trajectories. ATE RMSE in metres. VGGT-Long++ 2.40, VGGT-Long (π³) 68.87, CLoSeR 14.22, ABot-Recon + LC 16.69." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/colosseo-0.svg?v=c41322b4dd" width="400" />
             </article>
-            <article aria-labelledby="scene-campus-1" class="sequence-column" data-cloud="assets/clouds/campus-1.points.gz?v=c79bd77248">
+            <article aria-labelledby="scene-campus-1" class="sequence-column" data-cameras="assets/trajectories/campus-1.bin?v=9ae7380905" data-cloud="assets/clouds/campus-1.points.gz?v=c79bd77248">
               <header class="sequence-head">
                 <h3 id="scene-campus-1">Campus-1</h3>
                 <p>
@@ -723,7 +741,7 @@
               </div>
               <img alt="Campus-1 camera trajectories. ATE RMSE in metres. VGGT-Long++ 2.57, VGGT-Long (π³) 39.30, CLoSeR 3.72, ABot-Recon + LC 4.30." class="sequence-route" height="210" loading="lazy" src="assets/trajectories/campus-1.svg?v=80693e6317" width="400" />
             </article>
-            <article aria-labelledby="scene-ciampino-1" class="sequence-column" data-cloud="assets/clouds/ciampino-1.points.gz?v=741ef4eb3c">
+            <article aria-labelledby="scene-ciampino-1" class="sequence-column" data-cameras="assets/trajectories/ciampino-1.bin?v=330eddb427" data-cloud="assets/clouds/ciampino-1.points.gz?v=741ef4eb3c">
               <header class="sequence-head">
                 <h3 id="scene-ciampino-1">Ciampino-1</h3>
                 <p>
@@ -752,37 +770,32 @@
 
           </div>
 
-          <figure aria-labelledby="chart-vbr-title metric-vbr" class="benchmark-chart" id="chart-vbr">
-            <figcaption class="benchmark-heading">
-              <div class="benchmark-context">
-                <h3 id="chart-vbr-title">Camera trajectory accuracy</h3>
-                <p class="benchmark-source" id="metric-vbr">VBR <span aria-hidden="true">·</span> VGGT-Long++</p>
-              </div>
-              <dl class="metric-list">
-                <div class="benchmark-result">
-                  <dt>Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> <span aria-hidden="true">↓</span></dt>
-                  <dd><span class="benchmark-number">3.59</span><span class="benchmark-unit">m</span></dd>
-                </div>
-              </dl>
-            </figcaption>
+          <figure class="benchmark-chart" id="chart-vbr">
             <table aria-description="Errors in meters, averaged across sequences. Lower is better." aria-labelledby="chart-vbr-title metric-vbr" class="benchmark-table" style="--domain: 72.2">
               <colgroup>
                 <col class="method-col" />
                 <col />
               </colgroup>
-              <thead class="sr-only">
+              <thead>
                 <tr>
-                  <th scope="col">Method</th>
-                  <th scope="col">Mean ATE RMSE (m)</th>
+                  <th scope="col" id="chart-vbr-title"><span class="sr-only">Method on </span>VBR</th>
+                  <th scope="col" id="metric-vbr">Mean <abbr title="Root mean square absolute trajectory error">ATE RMSE</abbr> (m) ↓</th>
                 </tr>
               </thead>
               <tbody>
                 <tr class="our-method" data-method="full">
-                  <th scope="row">VGGT-Long++</th>
+                  <th scope="row">VGGT-Long++ (π³)</th>
                   <td>
                     <div class="measure" style="--value: 3.59">
-
                       <span class="measure-value">3.59</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="our-method" data-method="pi4">
+                  <th scope="row">VGGT-Long++ (π⁴)</th>
+                  <td>
+                    <div class="measure" style="--value: 6.64">
+                      <span class="measure-value">6.64</span>
                     </div>
                   </td>
                 </tr>
@@ -842,9 +855,23 @@
       <div class="container">
         <header class="section-heading">
           <h2 id="geometry-title">Dense reconstruction</h2>
-          <div class="dense-tabs segments" role="tablist" aria-label="Dense reconstruction dataset"><button type="button" role="tab" id="dense-tab-kitti" aria-controls="dense-kitti" aria-selected="true" tabindex="0">KITTI</button>
-            <button type="button" role="tab" id="dense-tab-oxford" aria-controls="dense-oxford" aria-selected="false" tabindex="-1">Oxford Spires</button>
-            <button type="button" role="tab" id="dense-tab-vbr" aria-controls="dense-vbr" aria-selected="false" tabindex="-1">VBR</button>
+          <div class="dense-controls">
+            <div class="dense-tabs segments" role="tablist" aria-label="Dense reconstruction dataset"><button type="button" role="tab" id="dense-tab-kitti" aria-controls="dense-kitti" aria-selected="true" tabindex="0">KITTI</button>
+              <button type="button" role="tab" id="dense-tab-oxford" aria-controls="dense-oxford" aria-selected="false" tabindex="-1">Oxford Spires</button>
+              <button type="button" role="tab" id="dense-tab-vbr" aria-controls="dense-vbr" aria-selected="false" tabindex="-1">VBR</button>
+            </div>
+            <div class="compare-bar" hidden>
+              <button class="small-action" id="toggle-motion" title="Pause" type="button" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path class="pause-symbol" d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+                  <path class="play-symbol" d="M6 3v18l14-9z"/>
+                </svg>
+                <span class="sr-only">Pause</span>
+              </button>
+              <button class="small-action" id="reset-comparison" aria-label="Reset viewpoint" title="Reset viewpoint" type="button" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#map-icon-reset" /></svg>
+              </button>
+            </div>
           </div>
         </header>
         <p class="sr-only" id="closeup-controls">
@@ -1035,25 +1062,7 @@
           </div>
           <button class="dense-retry" hidden type="button">Reload 3D view</button>
         </div>
-        <figure aria-labelledby="oxford-quality-title oxford-quality-dataset" class="benchmark-chart oxford-quality" id="dense-quality">
-          <figcaption class="benchmark-heading">
-            <div class="benchmark-context">
-              <h3 id="oxford-quality-title">Dense reconstruction quality</h3>
-              <p class="benchmark-source" id="oxford-quality-dataset">
-                Oxford Spires <span aria-hidden="true">·</span> VGGT-Long++
-              </p>
-            </div>
-            <dl class="metric-list">
-              <div class="benchmark-result">
-                <dt>Mean Chamfer distance <span aria-hidden="true">↓</span></dt>
-                <dd><span class="benchmark-number">1.351</span><span class="benchmark-unit">m</span></dd>
-              </div>
-              <div class="benchmark-result">
-                <dt>Mean F1 at 4 m <span aria-hidden="true">↑</span></dt>
-                <dd><span class="benchmark-number">92.04</span><span class="benchmark-unit">%</span></dd>
-              </div>
-            </dl>
-          </figcaption>
+        <figure class="benchmark-chart" id="dense-quality">
           <table aria-label="Mean dense reconstruction quality on Oxford Spires" class="benchmark-table quality-table" style="--domain: 2.011">
             <colgroup>
               <col class="method-col" />
@@ -1062,7 +1071,7 @@
             </colgroup>
             <thead>
               <tr>
-                <th scope="col"><span class="sr-only">Method</span></th>
+                <th scope="col" id="oxford-quality-title"><span class="sr-only">Method on </span><span id="oxford-quality-dataset">Oxford Spires</span></th>
                 <th scope="col">
                   Chamfer distance
                   <span class="metric-unit">(m) <span aria-hidden="true">↓</span></span><span class="sr-only">, lower is better</span>
@@ -1269,10 +1278,39 @@
         </div>
       </div>
     </section>
+    <section class="pi4 section" id="pi4" aria-labelledby="pi4-title">
+      <div class="container">
+        <header class="section-heading">
+          <h2 id="pi4-title">VGGT-Long++ <span>×</span> π⁴</h2>
+        </header>
+        <div class="pi4-clips">
+          <a class="pi4-clip film" href="assets/pi4/Campus-by-Day.mp4?v=adea9bacb8" data-title="Campus by Day" aria-haspopup="dialog" aria-controls="film-player">
+            <img src="assets/pi4/campus-by-day-poster.webp?v=b964f22575" width="972" height="600" loading="lazy" alt="Play Campus by Day, 3,716 frames">
+          </a>
+          <a class="pi4-clip film" href="assets/pi4/Krakow.mp4?v=eff9e3fe0c" data-title="Kraków" aria-haspopup="dialog" aria-controls="film-player">
+            <img src="assets/pi4/krakow-poster.webp?v=a701ab6d7d" width="972" height="600" loading="lazy" alt="Play Kraków, 2,040 frames">
+          </a>
+          <a class="pi4-clip film" href="assets/pi4/San-Francisco.mp4?v=47533ca3f4" data-title="San Francisco" aria-haspopup="dialog" aria-controls="film-player">
+            <img src="assets/pi4/san-francisco-poster.webp?v=8f005ad884" width="972" height="600" loading="lazy" alt="Play San Francisco, 3,996 frames">
+          </a>
+          <a class="pi4-clip film" href="assets/pi4/Golden-Gate-Bridge.mp4?v=21ea2e24bb" data-title="Golden Gate Bridge" aria-haspopup="dialog" aria-controls="film-player">
+            <img src="assets/pi4/golden-gate-bridge-poster.webp?v=9b9f0129f9" width="972" height="600" loading="lazy" alt="Play Golden Gate Bridge, 1,875 frames">
+          </a>
+        </div>
+      </div>
+    </section>
     <section class="citation section" id="citation" aria-labelledby="citation-title">
       <div class="container">
-        <h2 id="citation-title">Citation</h2>
-        <pre><code>@misc{xu2026vggtlongoptimizescalealign,
+        <div class="citation-heading">
+          <h2 id="citation-title">Citation</h2>
+          <button class="small-action" id="copy-citation" type="button" hidden>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="13" rx="2" /><path d="M15.5 5V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h.5"/>
+            </svg>
+            <span aria-live="polite">Copy BibTeX</span>
+          </button>
+        </div>
+        <pre><code id="bibtex">@misc{xu2026vggtlongoptimizescalealign,
   title = {{VGGT-Long++}: Optimize Scale, Align Geometry, and Adapt Online
            for Globally Consistent Long-Sequence {3D} Reconstruction},
   author = {Rui Xu and Kai Deng and Siyuan Gao and Yigong Zhang and Jin Xie},
@@ -1284,9 +1322,44 @@
 }</code></pre>
       </div>
     </section>
-</main>
-<footer><div class="container footer-inner"><a href="#top" class="footer-name">VGGT-Long++</a><a class="to-top" href="#top">Back to top <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></a></div></footer>
-<dialog aria-labelledby="lightbox-caption" id="lightbox">
+  </main>
+  <footer>
+    <div class="container footer-inner">
+      <a href="https://github.com/ruixu15/vggt-long-plus-plus#2-quick-start">Quick start ↗</a>
+      <a class="to-top" href="#top">Back to top <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></a>
+    </div>
+  </footer>
+  <dialog id="film-player" aria-labelledby="film-title">
+    <header class="film-bar">
+      <h3 id="film-title"></h3>
+      <a id="film-direct" hidden>Open video ↗</a>
+      <button class="small-action" type="button" id="film-close" aria-label="Close video" autofocus>
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </header>
+    <video id="teaser-video" controls playsinline preload="none" width="1920" height="1080" aria-labelledby="film-title"></video>
+  </dialog>
+  <dialog id="explorer" aria-labelledby="explorer-name">
+    <header class="explorer-bar">
+      <div class="explorer-caption">
+        <h3 id="explorer-name"></h3>
+        <span id="explorer-meta"></span>
+      </div>
+      <div class="explorer-options">
+        <button type="button" role="switch" aria-checked="true" id="explorer-trajectory" disabled>
+          Trajectory <span aria-hidden="true"></span>
+        </button>
+        <label>Point size <input id="explorer-size" type="range" min="0.5" max="2.5" step="0.05" value="1"></label>
+      </div>
+      <button type="button" class="small-action" id="explorer-close" aria-label="Close 3D viewer" autofocus>
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </header>
+    <div class="explorer-viewport">
+      <span class="time-key" hidden>Start <i aria-hidden="true"></i> End</span>
+    </div>
+  </dialog>
+  <dialog aria-labelledby="lightbox-caption" id="lightbox">
       <div class="lightbox-inner">
         <div class="lightbox-bar">
           <p id="lightbox-caption"></p>

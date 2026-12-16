@@ -1,8 +1,10 @@
 import { clamp, linkProgram, radians, readPointCloud } from "./point-cloud-data.js";
 import { cameraFrusta } from "./camera-frusta.js";
+import { closeExplorer, enableExpansion } from "./explorer.js?v=a2d4d3ccbf";
 
 const cache = new Map();
 const detailRaster = { width: 720, height: 480, diameter: 1.38 };
+const compact = matchMedia("(max-width: 680px), (pointer: coarse)");
 
 function createViewer(drawOverlay) {
   const canvas = document.createElement("canvas");
@@ -15,6 +17,8 @@ function createViewer(drawOverlay) {
   let pending, cloud, renderer, orbit, base, overlay, detailSurface;
   let frame = 0;
   let graphicsLost = false;
+  let expanded, cameraRequest;
+  let pointScale = 1, showTrajectory = false;
 
   function axes(yaw, pitch) {
     const [x, y, z] = cloud.camera.axes;
@@ -72,7 +76,8 @@ function createViewer(drawOverlay) {
       center: initial.center.map((v, i) => v + orbit.pan[i]),
       near: Math.max(radius * 0.00006, distance * 0.0007),
       far: distance + 3 * radius + Math.hypot(...orbit.pan),
-      pixels: clamp(h * 0.002408, 0.672, 1.316),
+      diameter: pointScale * (cloud.camera.inspection ? detailRaster.diameter : clamp(h * 0.002408, 0.672, 1.6)),
+      cameras: cloud.trail && (expanded ? showTrajectory : !!cloud.camera.cameraTrail),
     };
   }
 
@@ -161,10 +166,11 @@ function createViewer(drawOverlay) {
       set(data) {
         bindPoints(data.count);
         gl.bufferData(gl.ARRAY_BUFFER, data.vertices, gl.STATIC_DRAW);
-        if (data.trail) {
-          wireMesh ??= cameraFrusta.webGL(gl, position, color);
-          wireMesh.set(data.trail);
-        }
+        if (data.trail) this.setTrail(data.trail);
+      },
+      setTrail(trail) {
+        wireMesh ??= cameraFrusta.webGL(gl, position, color);
+        wireMesh.set(trail);
       },
       draw(v, dpr) {
         gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -176,13 +182,13 @@ function createViewer(drawOverlay) {
         gl.uniform1f(u.distanceToCenter, v.distance);
         gl.uniform1f(u.inspect, cloud.camera.inspection ? 1 : 0);
         gl.uniform2f(u.raster, gl.drawingBufferWidth, gl.drawingBufferHeight);
-        gl.uniform1f(u.size, cloud.camera.inspection ? detailRaster.diameter : v.pixels * dpr);
+        gl.uniform1f(u.size, cloud.camera.inspection ? v.diameter : v.diameter * dpr);
         bindPoints(cloud.count);
         gl.uniform3fv(u.origin, cloud.origin);
         gl.uniform3fv(u.pointStep, cloud.step);
         gl.uniform1i(u.cameraEdges, 0);
         gl.drawArrays(gl.POINTS, 0, cloud.count);
-        if (cloud.trail) {
+        if (v.cameras) {
           // Keep the route visible over the map while preserving depth between frusta.
           gl.clear(gl.DEPTH_BUFFER_BIT);
           gl.uniform3fv(u.origin, cloud.trail.origin);
@@ -199,6 +205,9 @@ function createViewer(drawOverlay) {
     let xyz, colors, image, depth, drawCameras;
     return {
       kind: "canvas",
+      setTrail(trail) {
+        drawCameras = cameraFrusta.software(trail);
+      },
       set(data) {
         drawCameras = data.trail ? cameraFrusta.software(data.trail) : null;
         const positions = new Uint16Array(
@@ -243,7 +252,7 @@ function createViewer(drawOverlay) {
           const py =
             h / 2 -
             ((x * v.up[0] + y * v.up[1] + z * v.up[2]) * k) / distance;
-          const r = (cloud.camera.inspection ? detailRaster.diameter * .5 : v.pixels * dpr * .72) *
+          const r = v.diameter * (cloud.camera.inspection ? .5 : dpr * .72) *
             clamp((v.initial / distance) ** .7, .55, 6);
           for (
             let row = Math.max(0, Math.ceil(py - r - 0.5));
@@ -268,7 +277,7 @@ function createViewer(drawOverlay) {
             }
           }
         }
-        if (drawCameras) {
+        if (v.cameras) {
           depth.fill(Infinity);
           drawCameras(v, image, depth);
         }
@@ -358,6 +367,7 @@ function createViewer(drawOverlay) {
     if (drawNext) refresh();
   }
   function showPoster() {
+    cancelTrajectory();
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     cloud = null;
@@ -366,6 +376,7 @@ function createViewer(drawOverlay) {
     poster.hidden = false;
     status.textContent = "";
     stage.removeAttribute("aria-busy");
+    expanded?.(false, false);
   }
 
   function showCloud(data) {
@@ -380,6 +391,60 @@ function createViewer(drawOverlay) {
     poster.hidden = retryButton.hidden = true;
     resetButton.hidden = false;
     status.textContent = "";
+    if (expanded) updateTrajectory();
+  }
+
+  function cancelTrajectory() {
+    cameraRequest?.abort();
+    cameraRequest = null;
+  }
+
+  // City maps include their camera path. Benchmark maps fetch it only when shown.
+  async function updateTrajectory() {
+    expanded(true, showTrajectory && !!cloud.trail);
+    if (!showTrajectory || cloud.trail || !card.dataset.cameras || cameraRequest) return;
+    status.textContent = "";
+    const request = new AbortController();
+    cameraRequest = request;
+    try {
+      const response = await fetch(card.dataset.cameras, { signal: request.signal });
+      if (!response.ok) throw Error("Camera data unavailable");
+      const buffer = await response.arrayBuffer();
+      if (request.signal.aborted) return;
+      const count = buffer.byteLength / 33;
+      if (!Number.isInteger(count) || !count) throw Error("Invalid camera data");
+      const trail = {
+        count, origin: cloud.origin, step: cloud.step,
+        vertices: new Uint16Array(buffer, 0, 15 * count),
+        colors: new Uint8Array(buffer, 30 * count),
+      };
+      renderer.setTrail(trail);
+      cloud.trail = trail;
+      expanded(true, true);
+      refresh();
+    } catch {
+      if (request.signal.aborted) return;
+      status.textContent = "Camera trajectory unavailable.";
+      expanded(true, false, true);
+    } finally {
+      if (cameraRequest === request) cameraRequest = null;
+    }
+  }
+
+  function setDisplay(size, visible) {
+    pointScale = size;
+    showTrajectory = visible;
+    if (!visible) cancelTrajectory();
+    if (expanded && cloud) updateTrajectory();
+    refresh();
+  }
+
+  function setExpanded(onChange) {
+    expanded = onChange;
+    if (!expanded) {
+      if (cloud) status.textContent = "";
+      setDisplay(1, false);
+    } else if (!cloud) loadCurrent();
   }
 
   async function loadCurrent() {
@@ -391,6 +456,7 @@ function createViewer(drawOverlay) {
     const controller = new AbortController();
     pending = controller;
     retryButton.hidden = true;
+    status.textContent = "Loading point cloud…";
     stage.setAttribute("aria-busy", "true");
     try {
       const url = new URL(card.dataset.cloud, document.baseURI).href;
@@ -443,7 +509,7 @@ function createViewer(drawOverlay) {
     );
     resetButton.addEventListener("click", resetView);
     retryButton.addEventListener("click", loadCurrent);
-    loadCurrent();
+    if (!compact.matches && !navigator.connection?.saveData) loadCurrent();
   }
 
   const pointers = new Map();
@@ -511,7 +577,7 @@ function createViewer(drawOverlay) {
   canvas.addEventListener(
     "wheel",
     (e) => {
-      if (!cloud || (document.activeElement !== canvas && !e.ctrlKey)) return;
+      if (!cloud || (!expanded && document.activeElement !== canvas && !e.ctrlKey)) return;
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
       const delta =
@@ -528,6 +594,7 @@ function createViewer(drawOverlay) {
   canvas.addEventListener("keydown", (e) => {
     if (!cloud) return;
     if (e.key === "Escape") {
+      if (expanded) return;
       const panel = card.closest('[role="tabpanel"]');
       document.getElementById(panel.getAttribute("aria-labelledby")).focus({ preventScroll: true });
       return;
@@ -559,7 +626,10 @@ function createViewer(drawOverlay) {
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   new ResizeObserver(refresh).observe(canvas);
-  return attach;
+  compact.addEventListener("change", () => {
+    if (!compact.matches && !navigator.connection?.saveData) loadCurrent();
+  });
+  return { attach, setExpanded, setDisplay };
 }
 
 function landmarkPositions(card) {
@@ -599,11 +669,15 @@ function landmarkPositions(card) {
 
 export function mapGallery(section) {
   const cards = section.id === "in-the-wild" ? ".wild-cloud" : ".sequence-column";
-  const first = section.querySelector('[role="tabpanel"]');
-  const viewers = Array.from(first.querySelectorAll(cards), card =>
+  const panels = section.querySelectorAll('[role="tabpanel"]');
+  const viewers = Array.from(panels[0].querySelectorAll(cards), card =>
     createViewer(card.classList.contains("wild-map") ? landmarkPositions : undefined),
   );
+  for (const panel of panels) {
+    panel.querySelectorAll(cards).forEach((card, index) => enableExpansion(card, viewers[index]));
+  }
   return panel => {
-    panel.querySelectorAll(cards).forEach((card, index) => viewers[index](card));
+    closeExplorer(section);
+    panel.querySelectorAll(cards).forEach((card, index) => viewers[index].attach(card));
   };
 }
